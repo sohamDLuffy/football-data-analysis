@@ -19,17 +19,22 @@ I love football as a sport and I'm an active Fantasy Premier League (FPL) player
 
 ## 📊 Projects
 
-| Project | Question it answers | Data | Headline result |
-|---|---|---|---|
-| [FPL Player Value Analysis](projects/fpl-player-value/) | Which Premier League players offer the best value and attacking threat per 90? | Official FPL API snapshot, GW17 2026-27, 689 players | De Cuyper best value at 19.83 pts/£m; Haaland most points but 160th of 293 on value |
-| [Match Outcome Predictor](projects/match-outcome-predictor/) | Can pre-match team data predict Home / Draw / Away outcomes? | 3,200 Premier League matches, football-data.co.uk, 2018-19 to 2026-27 | Logistic Regression: 47.4% test accuracy, log loss 1.033 (vs 42.6% always-home baseline) |
+| Project | Question it answers | Data | Headline result | Complexity / skills |
+|---|---|---|---|---|
+| [xG Shot Quality Model](projects/xg-shot-quality-model/) | How likely is a shot to become a goal, from pre-shot context alone? | StatsBomb Open Data, Premier League 2015/16, 9,908 shots | Random Forest log loss 0.288, Logistic AUC 0.788; benchmarked vs StatsBomb xG (AUC 0.796) | Event-data pipeline, freeze-frame features, calibration, GroupKFold OOF, leakage tests |
+| [Player Similarity & Scouting Engine](projects/player-similarity-scouting-engine/) | Which players are statistically similar, and what archetypes exist? | Official FPL API GW17, 293 players ≥450 mins | 6 archetypes via PCA+KMeans; Haaland→Mateta cosine 0.967 | Percentiles, scaling, PCA, clustering, cosine NN, radar CLI |
+| [FPL Squad Optimiser](projects/fpl-squad-optimiser/) | What is the provably optimal £100m FPL squad under all rules? | Official FPL API + fixtures, GW18–21 horizon | ILP optimum 271.38 xPts objective, +1.19 vs greedy, £99.8m | Integer programming (PuLP/CBC), expected-points model, sensitivity analysis |
+| [Match Outcome Predictor](projects/match-outcome-predictor/) | Can pre-match team data predict Home / Draw / Away outcomes? | 3,200 Premier League matches, football-data.co.uk | Logistic Regression: 47.4% test accuracy, log loss 1.033 vs 42.6% always-home | Elo, rolling form, chronological split, probabilistic evaluation |
+| [FPL Player Value Analysis](projects/fpl-player-value/) | Which Premier League players offer the best value and attacking threat per 90? | Official FPL API snapshot, GW17, 689 players | De Cuyper best value at 19.83 pts/£m; Haaland most points but 160th of 293 on value | API pipeline, per-90 metrics, value modelling, dashboard |
 
 Each project folder contains its own README with methodology, metric definitions, limitations and run instructions, plus clean CSVs and a standalone HTML dashboard.
 
 ## 🛠️ Skills demonstrated
 
 - **Python** — API fetching, data cleaning, feature engineering, reproducible scripts
-- **Machine learning** — scikit-learn (Logistic Regression, Random Forest, Gradient Boosting), chronological train/test splits, leakage control, log loss / Brier evaluation
+- **Machine learning** — scikit-learn + XGBoost (Logistic Regression, Random Forest, Gradient Boosting), PCA/KMeans clustering, cosine similarity, chronological/grouped splits, leakage control, calibration, log loss / Brier / ROC-AUC evaluation
+- **Optimisation** — integer linear programming (PuLP/CBC) with hard constraints, greedy baselines and sensitivity analysis
+- **Software engineering** — modular `src/` packages, unit tests (geometry, percentiles, constraints), CLI tools, reproducible pipelines
 - **Football analytics** — expected goals involvement (xGI/90), Elo ratings, rolling form, value-for-money modelling
 - **Data tools** — SQL, Power BI, Excel, CSV/JSON pipelines
 
@@ -38,8 +43,11 @@ Each project folder contains its own README with methodology, metric definitions
 ```text
 football-data-analysis/
 ├── projects/
-│   ├── fpl-player-value/          # dashboard, script, clean CSVs, README
-│   └── match-outcome-predictor/   # train/predict CLI, dashboard, metrics, README
+│   ├── xg-shot-quality-model/             # StatsBomb event data, src/ pipeline, tests, shot map
+│   ├── player-similarity-scouting-engine/ # PCA/KMeans archetypes, similarity CLI, radars
+│   ├── fpl-squad-optimiser/               # ILP optimiser, pitch dashboard, constraint tests
+│   ├── match-outcome-predictor/           # train/predict CLI, dashboard, metrics, README
+│   └── fpl-player-value/                  # dashboard, script, clean CSVs, README
 ├── LICENSE
 └── README.md
 ```
@@ -56,6 +64,22 @@ cd projects/match-outcome-predictor
 pip install -r requirements.txt
 python train_predictor.py
 python predict.py "Arsenal" "Chelsea"
+
+# xG shot quality model (StatsBomb Open Data)
+cd projects/xg-shot-quality-model
+pip install -r requirements.txt
+python run_pipeline.py --skip-fetch   # or full fetch
+pytest tests/ -q
+
+# Player similarity & scouting engine
+cd projects/player-similarity-scouting-engine
+pip install -r requirements.txt
+python src/find_similar.py "Haaland" --top 10
+
+# FPL squad optimiser (integer programming)
+cd projects/fpl-squad-optimiser
+pip install -r requirements.txt
+python -m src.main
 ```
 
 ## 🔍 Honesty notes

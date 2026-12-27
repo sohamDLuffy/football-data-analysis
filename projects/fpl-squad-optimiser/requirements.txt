@@ -1,0 +1,5 @@
+# PuLP provides the ILP modelling layer and bundles the CBC solver binary.
+# Pinned <3: PuLP 4.x dropped the bundled CBC binary (no solver available
+# out of the box), while 2.9.0 ships PULP_CBC_CMD ready to run.
+pulp==2.9.0
+# Everything else (HTTP, CSV, JSON, dashboard, tests) is Python stdlib.
