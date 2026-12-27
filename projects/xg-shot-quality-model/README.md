@@ -45,7 +45,7 @@ src/
   evaluate.py              # ROC-AUC / log loss / Brier / ECE, calibration
                            # table, player & team goals-vs-xG tables
   build_dashboard.py       # standalone dashboard.html (no external assets)
-tests/test_features.py     # 15 geometry / leakage / split tests
+tests/                     # 31 geometry / leakage / split / calibration tests
 data/shots_clean.csv       # 9,908 shots + engineered features + oof_xg
 data/test_predictions.csv  # held-out test shots with best-model xG
 metrics.json               # every number in this README, machine-readable
@@ -179,7 +179,7 @@ python run_pipeline.py               # fetch 380 matches, train, evaluate,
                                      # write CSVs, metrics.json, dashboard
 python run_pipeline.py --skip-fetch  # reuse data/shots_clean.csv (~90 s)
 python run_pipeline.py --limit-matches 20   # smoke test
-python -m pytest tests/ -q           # 15 geometry/leakage/split tests
+python -m pytest tests/ -q           # 31 geometry/leakage/split/calibration tests
 ```
 
 The full run downloads ~1.1 GB of event JSON in parallel and took

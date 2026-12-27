@@ -1,0 +1,54 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Test: all football projects",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "projects",
+        "-q"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Predict: Arsenal vs Chelsea",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/projects/match-outcome-predictor/predict.py",
+      "args": [
+        "Arsenal",
+        "Chelsea"
+      ],
+      "cwd": "${workspaceFolder}/projects/match-outcome-predictor",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run: FPL player value",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/projects/fpl-player-value/fpl_player_value_analysis.py",
+      "cwd": "${workspaceFolder}/projects/fpl-player-value",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run: xG pipeline",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/projects/xg-shot-quality-model/run_pipeline.py",
+      "cwd": "${workspaceFolder}/projects/xg-shot-quality-model",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run: FPL optimiser",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.main",
+      "cwd": "${workspaceFolder}/projects/fpl-squad-optimiser",
+      "console": "integratedTerminal"
+    }
+  ]
+}

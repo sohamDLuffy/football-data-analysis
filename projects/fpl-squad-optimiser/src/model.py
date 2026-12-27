@@ -28,6 +28,7 @@ the horizon and is what the optimiser maximises (see optimiser.py).
 """
 from __future__ import annotations
 
+import math
 import statistics
 
 POSITIONS = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
@@ -39,16 +40,23 @@ STATUS_AVAILABILITY = {"a": 1.0, "d": 0.75, "i": 0.0, "s": 0.0, "u": 0.0, "n": 0
 
 def _f(value, default=0.0) -> float:
     try:
-        return float(value)
+        out = float(value)
     except (TypeError, ValueError):
         return default
+    # A NaN/inf input (e.g. form="nan") must not poison every xPts downstream.
+    return out if math.isfinite(out) else default
 
 
 def availability(player: dict) -> float:
     """Probability of playing the next GW, from chance_of_playing / status."""
     chance = player.get("chance_of_playing_next_round")
     if chance is not None:
-        return max(0.0, min(1.0, chance / 100.0))
+        try:
+            chance = float(chance)
+        except (TypeError, ValueError):
+            chance = None
+        if chance is not None and math.isfinite(chance):
+            return max(0.0, min(1.0, chance / 100.0))
     return STATUS_AVAILABILITY.get(player.get("status", "a"), 0.0)
 
 
@@ -69,10 +77,15 @@ def fixture_map(fixtures: list[dict], team_ids: list[int], gws: list[int]) -> di
 def score_players(bootstrap: dict, fixtures: list[dict], next_gw: int,
                   horizon: int = HORIZON) -> list[dict]:
     """Return one scored dict per selectable player, best xPts first."""
+    if horizon < 1:
+        raise ValueError(f"horizon must be >= 1 gameweek, got {horizon}")
     teams = {t["id"]: t for t in bootstrap["teams"]}
     gws = list(range(next_gw, next_gw + horizon))
     fx = fixture_map(fixtures, list(teams), gws)
-    elements = [e for e in bootstrap["elements"] if e.get("can_select")]
+    # Skip unknown element_types (e.g. a future non-player type) rather than
+    # crashing the whole run on a KeyError.
+    elements = [e for e in bootstrap["elements"]
+                if e.get("can_select") and e.get("element_type") in POSITIONS]
     max_minutes = max((e["minutes"] for e in elements), default=1) or 1
 
     # First pass: unshrunk base rate, to get positional medians.

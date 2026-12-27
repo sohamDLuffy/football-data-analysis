@@ -33,6 +33,9 @@ K_RANGE = range(3, 11)
 def prepare_matrix(df: pd.DataFrame, features: list[str] = MODEL_FEATURES):
     """Winsorise (1-99%) + StandardScaler. Returns (X_scaled, scaler, clips)."""
     raw = df[features].astype(float)
+    if not np.isfinite(raw.to_numpy()).all():
+        bad = [f for f in features if not np.isfinite(raw[f]).all()]
+        raise ValueError(f"model features contain NaN/inf: {bad}")
     lower, upper = raw.quantile(0.01), raw.quantile(0.99)
     clipped = raw.clip(lower=lower, upper=upper, axis=1)
     scaler = StandardScaler()
@@ -44,8 +47,15 @@ def prepare_matrix(df: pd.DataFrame, features: list[str] = MODEL_FEATURES):
 
 def _knee_point(ks: list[int], inertia: list[float]) -> dict[int, float]:
     """Distance from each (k, inertia) point to the chord, axes normalised."""
-    x = (np.array(ks, float) - min(ks)) / (max(ks) - min(ks))
-    y = (np.array(inertia, float) - min(inertia)) / (max(inertia) - min(inertia))
+    def _normalise(values):
+        values = np.array(values, float)
+        span = values.max() - values.min()
+        # Constant input (e.g. identical inertia for every k) has no knee;
+        # return zeros instead of NaN distances.
+        return (values - values.min()) / span if span else np.zeros_like(values)
+
+    x = _normalise(ks)
+    y = _normalise(inertia)
     p1, p2 = np.array([x[0], y[0]]), np.array([x[-1], y[-1]])
     chord = p2 - p1
     # 2-D cross product (z-component); np.cross no longer accepts 2-D vectors.
@@ -56,6 +66,10 @@ def _knee_point(ks: list[int], inertia: list[float]) -> dict[int, float]:
 
 def select_k(x_scaled: np.ndarray) -> tuple[int, list[dict]]:
     """Evaluate k = 3..10; choose the elbow knee among k >= MIN_ARCHETYPES."""
+    if len(x_scaled) <= max(K_RANGE):
+        raise ValueError(
+            f"select_k needs more than {max(K_RANGE)} players "
+            f"(silhouette is undefined for k >= n), got {len(x_scaled)}")
     table = []
     for k in K_RANGE:
         km = KMeans(n_clusters=k, n_init=20, random_state=RANDOM_STATE).fit(x_scaled)
@@ -102,6 +116,8 @@ def name_archetype(z: dict[str, float], position_mix: dict[str, int]) -> str:
 
 def fit_archetypes(df: pd.DataFrame, x_scaled: np.ndarray, k: int):
     """KMeans at the chosen k; clusters re-ordered by mean BPS/90 (best first)."""
+    if not 1 <= k <= len(df):
+        raise ValueError(f"k must be between 1 and n_players ({len(df)}), got {k}")
     km = KMeans(n_clusters=k, n_init=50, random_state=RANDOM_STATE).fit(x_scaled)
     labels = km.labels_
     order = sorted(range(k),
@@ -152,6 +168,9 @@ def fit_archetypes(df: pd.DataFrame, x_scaled: np.ndarray, k: int):
 
 def fit_pca(df: pd.DataFrame, x_scaled: np.ndarray):
     """Full PCA; PC1/PC2 coordinates added to the frame for the scatter."""
+    if len(df) < 2 or x_scaled.shape[1] < 2:
+        raise ValueError("fit_pca needs at least 2 players and 2 features "
+                         f"(got {len(df)} players, {x_scaled.shape[1]} features)")
     pca = PCA(random_state=RANDOM_STATE).fit(x_scaled)
     coords = pca.transform(x_scaled)
     df = df.copy()

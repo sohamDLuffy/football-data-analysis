@@ -95,3 +95,48 @@ class TestArchetypeNaming(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEdgeCases(unittest.TestCase):
+    """Regression tests for bugs found in the 2026-12-27 test pass."""
+
+    def test_top_must_be_positive(self):
+        # head(-1) used to return almost the whole pool for --top -1.
+        with self.assertRaises(ValueError):
+            similar_players(make_pool(), "Target", top=-1)
+        with self.assertRaises(ValueError):
+            similar_players(make_pool(), "Target", top=0)
+
+    def test_empty_or_punctuation_query_rejected(self):
+        for query in ("", "   ", "!!!"):
+            with self.assertRaises(ValueError):
+                find_player(make_pool(), query)
+
+    def test_duplicate_web_name_is_ambiguous_not_first_match(self):
+        df = make_pool()
+        dup = df.iloc[[0]].copy()
+        dup["full_name"] = "Other Target"
+        dup["team"] = "OTH"
+        df = pd.concat([df, dup], ignore_index=True)
+        with self.assertRaises(ValueError):
+            find_player(df, "Target")
+        # Full name still disambiguates.
+        self.assertEqual(df.iloc[find_player(df, "Other Target")]["team"], "OTH")
+
+    def test_index_targeting_bypasses_duplicate_names(self):
+        df = make_pool()
+        target, neighbours = similar_players(df, "ignored", top=2, index=1)
+        self.assertEqual(target["name"], "Clone")
+        self.assertNotIn("Clone", set(neighbours["name"]))
+
+    def test_self_similarity_is_one_and_matrix_symmetric(self):
+        import numpy as np
+        from sklearn.metrics.pairwise import cosine_similarity
+
+        from src.model import prepare_matrix
+
+        x_scaled, _, _ = prepare_matrix(make_pool())
+        sims = cosine_similarity(x_scaled)
+        np.testing.assert_allclose(np.diag(sims), 1.0, atol=1e-9)
+        np.testing.assert_allclose(sims, sims.T, atol=1e-9)
+        self.assertTrue((sims >= -1.0).all() and (sims <= 1.0).all())

@@ -88,6 +88,7 @@ most managers are missing?
 ```bash
 python3 fpl_player_value_analysis.py            # refresh everything from the live API
 python3 fpl_player_value_analysis.py --outdir . # or choose an output folder
+python3 -m pytest tests -q                     # logic + committed-output tests (pip install pytest)
 ```
 
 No installs needed — Python 3.9+ standard library only. Then open

@@ -114,3 +114,48 @@ class TestLeakageAndSplit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEdgeCases(unittest.TestCase):
+    """Regression tests for bugs found in the 2026-12-27 test pass."""
+
+    def test_split_two_matches_still_splits(self):
+        # round(2 * 0.2) == 0 used to make iloc[-0] select every match as
+        # test, leaving an empty train set and a cryptic TypeError.
+        rows = [{"match_id": m, "match_date": f"2015-08-{m + 1:02d}"}
+                for m in range(2) for _ in range(3)]
+        train, test, info = chronological_match_split(pd.DataFrame(rows))
+        self.assertEqual((info["train_matches"], info["test_matches"]), (1, 1))
+        self.assertFalse(train.empty or test.empty)
+
+    def test_split_rejects_bad_fraction_and_single_date(self):
+        rows = [{"match_id": m, "match_date": f"2015-08-{m + 1:02d}"}
+                for m in range(10)]
+        with self.assertRaises(ValueError):
+            chronological_match_split(pd.DataFrame(rows), 0.0)
+        same_day = [{"match_id": m, "match_date": "2015-08-01"}
+                    for m in range(10)]
+        with self.assertRaises(ValueError):
+            chronological_match_split(pd.DataFrame(same_day))
+
+    def test_freeze_frame_tolerates_missing_position_and_location(self):
+        frame = [
+            {"location": [114.0, 40.0], "teammate": False, "position": None},
+            {"teammate": False, "position": {"name": "Goalkeeper"}},
+        ]
+        f = freeze_frame_features(108, 40, frame)
+        self.assertEqual(f["defenders_in_triangle"], 1)
+        self.assertTrue(math.isnan(f["gk_dist_to_shooter"]))
+
+    def test_cutback_missing_assist_variants(self):
+        self.assertEqual(is_cutback(110, float("nan")), 0)
+        self.assertEqual(is_cutback(110, pd.NA), 0)
+
+    def test_every_forbidden_column_is_excluded(self):
+        row = {c: 0 for c in FEATURES}
+        row.update({c: "Open Play" for c in
+                    ["body_part", "technique", "shot_type", "play_pattern",
+                     "assist_type", "pass_height"]})
+        row.update({c: 1 for c in FORBIDDEN_FEATURES})
+        X = build_X(pd.DataFrame([row]))
+        self.assertTrue(FORBIDDEN_FEATURES.isdisjoint(X.columns))

@@ -96,13 +96,16 @@ def freeze_frame_features(x: float, y: float, freeze_frame: list | None) -> dict
     }
     if not freeze_frame:
         return out
-    opponents = [p for p in freeze_frame if not p.get("teammate")]
+    # Skip malformed entries (no location) rather than crashing the pipeline;
+    # StatsBomb frames always carry a location, so this only guards bad input.
+    opponents = [p for p in freeze_frame
+                 if not p.get("teammate") and p.get("location")]
     if not opponents:
         return out
 
     out["defenders_in_triangle"] = sum(
         1 for p in opponents
-        if p.get("position", {}).get("name") != "Goalkeeper"
+        if (p.get("position") or {}).get("name") != "Goalkeeper"
         and _point_in_triangle(
             p["location"][0], p["location"][1],
             x, y, GOAL_X, POST_Y_LOW, GOAL_X, POST_Y_HIGH)
@@ -116,7 +119,7 @@ def freeze_frame_features(x: float, y: float, freeze_frame: list | None) -> dict
         if p["location"][0] >= BOX_X and BOX_Y_LOW <= p["location"][1] <= BOX_Y_HIGH
     )
     gks = [p for p in opponents
-           if p.get("position", {}).get("name") == "Goalkeeper"]
+           if (p.get("position") or {}).get("name") == "Goalkeeper"]
     if gks:
         gx, gy = gks[0]["location"]
         out["gk_dist_to_shooter"] = math.hypot(gx - x, gy - y)
@@ -129,7 +132,7 @@ def is_cutback(shot_x: float, assist_x: float | None) -> int:
     six-yard-box edge), deeper than where the shot was taken -- the classic
     pulled-back pass geometry. Receiver location (x, y, angle) is modelled
     separately, so this flag captures the pass direction, not just position."""
-    if assist_x is None or (isinstance(assist_x, float) and math.isnan(assist_x)):
+    if assist_x is None or pd.isna(assist_x):
         return 0
     return int(assist_x >= 114.0 and assist_x > shot_x)
 

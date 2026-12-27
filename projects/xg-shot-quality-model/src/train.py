@@ -35,15 +35,28 @@ RANDOM_STATE = 42
 
 def chronological_match_split(df: pd.DataFrame, test_match_fraction: float = 0.20):
     """Return (train_df, test_df, info). Split by whole matches, by date."""
+    if not 0.0 < test_match_fraction < 1.0:
+        raise ValueError("test_match_fraction must be between 0 and 1 (exclusive)")
     match_dates = (df.groupby("match_id")["match_date"].first()
                      .sort_values(kind="mergesort"))
-    n_test = int(round(len(match_dates) * test_match_fraction))
+    if len(match_dates) < 2:
+        raise ValueError("need at least 2 matches for a train/test split")
+    # Clamp so tiny inputs still split: round() gives 0 test matches for
+    # <=2 matches, and iloc[-0] would silently select every match as test.
+    n_test = min(max(int(round(len(match_dates) * test_match_fraction)), 1),
+                 len(match_dates) - 1)
     # Align the boundary to a whole date: every match played on the first
     # test date goes to the test set, so train dates are strictly earlier.
     first_test_date = match_dates.iloc[-n_test]
     test_ids = set(match_dates[match_dates >= first_test_date].index)
     train = df[~df["match_id"].isin(test_ids)].reset_index(drop=True)
     test = df[df["match_id"].isin(test_ids)].reset_index(drop=True)
+    if train.empty or test.empty:
+        # Whole-date alignment consumed everything (e.g. all matches on one
+        # date): there is no chronological split of this data.
+        raise ValueError(
+            "cannot split chronologically: all matches share the boundary "
+            f"date {first_test_date}, leaving an empty train or test set")
     assert not set(train["match_id"]) & set(test["match_id"]), "match leakage"
     assert train["match_date"].max() < test["match_date"].min(), "date leakage"
     info = {

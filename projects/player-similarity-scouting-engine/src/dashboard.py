@@ -61,8 +61,12 @@ def _scatter_svg(df: pd.DataFrame, metrics: dict, width: int = 920, height: int 
 
 def _explorer_payload(df: pd.DataFrame, x_scaled, top_n: int = 80) -> list[dict]:
     payload = []
+    df = df.reset_index(drop=True)
     for row in df.nlargest(top_n, "total_points").itertuples():
-        _, neighbours = similar_players(df, row.name, top=10, x_scaled=x_scaled)
+        # Target by row index: web names can be duplicated in the pool, and
+        # a name lookup would return (or reject) the wrong player.
+        _, neighbours = similar_players(df, row.name, top=10,
+                                        x_scaled=x_scaled, index=row.Index)
         payload.append({
             "name": row.name, "team": row.team, "position": row.position,
             "price": round(float(row.price), 1), "minutes": int(row.minutes),

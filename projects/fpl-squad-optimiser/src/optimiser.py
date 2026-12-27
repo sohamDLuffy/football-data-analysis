@@ -90,6 +90,8 @@ def solve_ilp(pool: list[dict], budget: float = 100.0,
     players = [p for p in pool
                if (max_price is None or p["cost"] <= max_price)
                and p["id"] not in (exclude_ids or set())]
+    if len({p["id"] for p in players}) != len(players):
+        raise ValueError("pool contains duplicate player ids")
     prob = pulp.LpProblem("fpl_squad", pulp.LpMaximize)
     s = {p["id"]: pulp.LpVariable(f"s_{p['id']}", cat="Binary") for p in players}
     x = {p["id"]: pulp.LpVariable(f"x_{p['id']}", cat="Binary") for p in players}
@@ -143,7 +145,8 @@ def _best_xi(squad: list[dict]) -> tuple[set[int], int]:
             xi = by_pos["GK"][:1] + by_pos["DEF"][:n_def] + \
                 by_pos["MID"][:n_mid] + by_pos["FWD"][:n_fwd]
             captain = max(xi, key=lambda p: p["xpts_horizon"])
-            bench = [p for p in squad if p not in xi]
+            xi_ids = {p["id"] for p in xi}
+            bench = [p for p in squad if p["id"] not in xi_ids]
             val = (sum(p["xpts_horizon"] for p in xi) + captain["xpts_horizon"]
                    + BENCH_WEIGHT * sum(p["xpts_horizon"] for p in bench))
             if val > best_val:
@@ -172,21 +175,42 @@ def solve_greedy(pool: list[dict], budget: float = 100.0) -> dict:
     ILP-vs-greedy gap purely a squad-selection gap. Even with the swap
     upgrades, greedy can strand itself in a local optimum the ILP avoids.
     """
-    cheapest = {pos: sorted(p["cost"] for p in pool if p["position"] == pos)
-                for pos in SQUAD_QUOTA}
-    ranked = sorted(pool, key=lambda p: -(p["xpts_horizon"] / p["cost"]))
+    ranked = sorted(pool,
+                    key=lambda p: -(p["xpts_horizon"] / max(p["cost"], 1e-9)))
     squad: list[dict] = []
     spent = 0.0
 
     def min_fill_cost(counts: dict) -> float:
+        """Cost of a cheapest-first fill of the remaining slots.
+
+        Must respect the max-3-per-club rule as well as position quotas:
+        ignoring club caps lets greedy take an expensive player on the
+        assumption of cheap fillers who turn out to be club-blocked, and
+        then fail to complete a legal 15 even when one exists. The fill
+        found is feasible but not provably cheapest, so this can only
+        reject a pick conservatively, never accept an unfillable one.
+        Returns inf when the remaining slots cannot be filled at all.
+        """
+        need = {pos: quota - counts[pos] for pos, quota in SQUAD_QUOTA.items()}
+        if all(n == 0 for n in need.values()):
+            return 0.0
+        club_used: dict[str, int] = {}
+        for p in squad:
+            club_used[p["team"]] = club_used.get(p["team"], 0) + 1
+        taken = {p["id"] for p in squad}
         total = 0.0
-        for pos, quota in SQUAD_QUOTA.items():
-            need = quota - counts[pos]
-            taken = {p["id"] for p in squad if p["position"] == pos}
-            options = sorted(p["cost"] for p in pool
-                             if p["position"] == pos and p["id"] not in taken)
-            total += sum(options[:need])
-        return total
+        for p in sorted((q for q in pool if q["id"] not in taken),
+                        key=lambda q: q["cost"]):
+            if need[p["position"]] <= 0:
+                continue
+            if club_used.get(p["team"], 0) >= MAX_PER_TEAM:
+                continue
+            need[p["position"]] -= 1
+            club_used[p["team"]] = club_used.get(p["team"], 0) + 1
+            total += p["cost"]
+            if all(n == 0 for n in need.values()):
+                return total
+        return float("inf")
 
     for p in ranked:
         if len(squad) == 15:
@@ -252,19 +276,37 @@ def validate_solution(sol: dict, budget: float | None = None) -> list[str]:
         n = sum(1 for p in squad if p["team"] == team)
         if n > MAX_PER_TEAM:
             errors.append(f"{n} players from {team} > {MAX_PER_TEAM}")
-    xi = [p for p in squad if p["role"] == "XI"]
+    for p in squad:
+        if p.get("role") not in ("XI", "BENCH"):
+            errors.append(f"{p.get('name', '?')} role {p.get('role')!r} "
+                          "not XI/BENCH")
+    xi = [p for p in squad if p.get("role") == "XI"]
     if len(xi) != 11:
         errors.append(f"XI size {len(xi)} != 11")
     for pos, (lo, hi) in FORMATION_BOUNDS.items():
         n = sum(1 for p in xi if p["position"] == pos)
         if not lo <= n <= hi:
             errors.append(f"formation {pos}={n} outside [{lo},{hi}]")
-    captains = [p for p in squad if p["is_captain"]]
+    captains = [p for p in squad if p.get("is_captain")]
     if len(captains) != 1:
         errors.append(f"{len(captains)} captains != 1")
-    elif captains[0]["role"] != "XI":
+    elif captains[0].get("role") != "XI":
         errors.append("captain not in XI")
-    bench_orders = sorted(p["bench_order"] for p in squad if p["role"] == "BENCH")
+    vices = [p for p in squad if p.get("is_vice_captain")]
+    if len(vices) != 1:
+        errors.append(f"{len(vices)} vice-captains != 1")
+    elif vices[0].get("role") != "XI":
+        errors.append("vice-captain not in XI")
+    elif vices[0].get("is_captain"):
+        errors.append("vice-captain is also captain")
+    bench = [p for p in squad if p.get("role") == "BENCH"]
+    # None-safe: a malformed bench_order is a violation to report, not a
+    # TypeError from sorting None against ints.
+    bench_orders = sorted((p.get("bench_order") for p in bench),
+                          key=lambda v: (v is None, v))
     if bench_orders != [1, 2, 3, 4]:
         errors.append(f"bench order {bench_orders} != [1,2,3,4]")
+    bench_gks = [p for p in bench if p["position"] == "GK"]
+    if len(bench_gks) != 1 or bench_gks[0].get("bench_order") != 1:
+        errors.append("reserve GK is not bench order 1")
     return errors

@@ -46,6 +46,8 @@ def _scenario_chart(scenarios: list[dict]) -> str:
     """Inline SVG horizontal bar chart of objective xPts per scenario."""
     vals = [s["objective_xpts"] for s in scenarios]
     lo, hi = min(vals) * 0.92, max(vals) * 1.01
+    if hi <= lo:  # all-zero / equal objectives: avoid dividing by zero
+        hi = lo + 1.0
     width, row_h, label_w = 980, 34, 300
     bars = []
     for i, s in enumerate(scenarios):
@@ -122,7 +124,7 @@ xPts = transparent model (form, xGI/90, minutes reliability, fixture difficulty,
 availability) — see README.</div>
 
 <div class="cards">
-<div class="card"><div class="v">£{optimal['cost']:.1f}m</div><div class="k">Squad cost / £100.0m</div></div>
+<div class="card"><div class="v">£{optimal['cost']:.1f}m</div><div class="k">Squad cost / £{optimal['budget']:.1f}m</div></div>
 <div class="card"><div class="v">{optimal['formation']}</div><div class="k">Formation</div></div>
 <div class="card"><div class="v">{html.escape(optimal['captain'])}</div><div class="k">Captain (VC {html.escape(optimal['vice_captain'])})</div></div>
 <div class="card"><div class="v">{optimal['xi_plus_captain_xpts']:.1f}</div><div class="k">XI + captain xPts ({meta['horizon']} GW)</div></div>

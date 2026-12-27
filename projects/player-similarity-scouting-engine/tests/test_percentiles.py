@@ -84,3 +84,16 @@ class TestPercentiles(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPercentileBounds(unittest.TestCase):
+    def test_all_percentiles_within_0_100(self):
+        df = make_frame()
+        pct_cols = [c for c in df.columns
+                    if c.endswith("_pct") and c != "ownership_pct"]
+        self.assertTrue(pct_cols)
+        self.assertTrue((df[pct_cols] > 0).all().all())
+        self.assertTrue((df[pct_cols] <= 100).all().all())
+
+    def test_single_player_in_position_is_100(self):
+        self.assertEqual(percentile_rank(pd.Series([5.0])).iloc[0], 100.0)

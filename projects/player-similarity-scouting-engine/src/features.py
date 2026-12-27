@@ -82,7 +82,9 @@ RADAR_AXES = {
 
 
 def per90(value: float, minutes: float) -> float:
-    """Rate per 90 minutes. Caller guarantees minutes > 0."""
+    """Rate per 90 minutes. Minutes must be positive."""
+    if minutes is None or float(minutes) <= 0:
+        raise ValueError(f"per90 needs minutes > 0, got {minutes!r}")
     return float(value) * 90.0 / float(minutes)
 
 
@@ -93,7 +95,9 @@ def build_player_frame(data: dict, min_minutes: int = MIN_MINUTES,
     rows = []
     for e in data.get("elements", []):
         minutes = int(e.get("minutes") or 0)
-        if minutes < min_minutes:
+        # Always exclude 0-minute players, even if --min-minutes 0 is passed:
+        # their per-90 rates are undefined (division by zero).
+        if minutes < max(min_minutes, 1):
             continue
         team = teams.get(e.get("team"), {})
         row = {

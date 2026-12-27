@@ -133,16 +133,13 @@ def build_team_summary(players: list[dict]) -> list[dict]:
             if p["position"] in ("GKP", "DEF") and p["minutes"] >= MIN_MINUTES
         ]
         def_minutes = sum(p["minutes"] for p in regular_defenders)
-        xgc_per_90 = (
-            round(sum(p["xgc"] * p["minutes"] for p in regular_defenders) / def_minutes * 90 / 90, 3)
-            if def_minutes else None
-        )
         # NOTE: each defender's xGC is the team total while he was on the
         # pitch, so a minutes-weighted mean of (xGC per 90) is the proxy:
-        if def_minutes:
-            xgc_per_90 = round(
-                sum((p["xgc"] * 90 / p["minutes"]) * p["minutes"] for p in regular_defenders)
-                / def_minutes, 3)
+        xgc_per_90 = (
+            round(sum((p["xgc"] * 90 / p["minutes"]) * p["minutes"]
+                      for p in regular_defenders) / def_minutes, 3)
+            if def_minutes else None
+        )
         rows.append({
             "team": team,
             "squad_xg": round(sum(p["xg"] for p in squad), 2),
@@ -212,6 +209,8 @@ def render_dashboard(players, teams, boards, meta) -> str:
     embedded = [p for p in players if p["minutes"] >= MIN_MINUTES]
     payload = json.dumps({"players": embedded, "teams": teams,
                           "boards": boards, "meta": meta})
+    # player news/names are external text: stop "</script>" breaking out
+    payload = payload.replace("</", "<\\/")
     return DASHBOARD_TEMPLATE.replace("__PAYLOAD__", payload)
 
 
@@ -345,9 +344,11 @@ def main() -> None:
               outdir / "players_clean.csv")
     write_csv(teams, outdir / "team_summary.csv")
 
+    eligible_prices = [p["price_m"] for p in players
+                       if p["minutes"] >= MIN_MINUTES]
     summary = {"meta": meta, "leaderboards": boards, "teams": teams,
-               "median_price_eligible": statistics.median(
-                   p["price_m"] for p in players if p["minutes"] >= MIN_MINUTES)}
+               "median_price_eligible": (statistics.median(eligible_prices)
+                                         if eligible_prices else None)}
     (outdir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     (outdir / "dashboard.html").write_text(
         render_dashboard(players, teams, boards, meta), encoding="utf-8")
@@ -357,6 +358,9 @@ def main() -> None:
     print(f"Eligible (450+ mins): {meta['eligible_count']}")
     for label, key in [("Best value", "best_value"), ("xGI/90", "xgi_per_90"),
                        ("Differential", "differentials")]:
+        if not boards[key]:
+            print(f"{label}: no eligible players yet")
+            continue
         p = boards[key][0]
         print(f"{label}: {p['name']} ({p['team']}, {p['position']}, £{p['price_m']}m) "
               f"pts/£m={p['points_per_million']} xGI/90={p['xgi_per_90']} own={p['ownership_pct']}%")

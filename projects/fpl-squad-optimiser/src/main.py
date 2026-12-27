@@ -39,6 +39,9 @@ def run(budget: float = 100.0, horizon: int = HORIZON) -> dict:
     live = data_mod.fetch_live()
     bootstrap, fixtures = live["bootstrap"], live["fixtures"]
     current_gw, next_gw = data_mod.current_and_next_gw(bootstrap)
+    if next_gw > 38:
+        raise RuntimeError(f"season over: next GW would be {next_gw}, "
+                           "nothing left to optimise")
     players = score_players(bootstrap, fixtures, next_gw, horizon)
     pool = eligible_pool(players)
 
@@ -84,7 +87,8 @@ def run(budget: float = 100.0, horizon: int = HORIZON) -> dict:
                                         - greedy["objective_xpts"], 2),
             "objective_gap_pct": round(100 * (optimal["objective_xpts"]
                                               - greedy["objective_xpts"])
-                                       / greedy["objective_xpts"], 2),
+                                       / greedy["objective_xpts"], 2)
+            if greedy["objective_xpts"] else 0.0,
             "xi_plus_captain_gap_xpts": round(optimal["xi_plus_captain_xpts"]
                                               - greedy["xi_plus_captain_xpts"], 2),
         },

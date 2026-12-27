@@ -55,6 +55,8 @@ def fetch():
         df["season"] = SEASON_LABEL[s]; df["season_code"] = s
         frames.append(df); sources.append({"season": SEASON_LABEL[s], "url": url, "rows": int(len(df))})
         print(s, len(df))
+    if not frames:
+        raise RuntimeError("no seasons could be fetched from football-data.co.uk")
     return pd.concat(frames, ignore_index=True), sources
 
 
@@ -80,7 +82,14 @@ def agg(hist):
     if not hist:
         return dict(DEFAULTS)
     a = np.array(hist, dtype=float)  # pts, gf, ga, shots, sot
-    return dict(zip(["pts","gf","ga","shots","sot"], np.nanmean(a, axis=0)))
+    keys = ["pts", "gf", "ga", "shots", "sot"]
+    out = {}
+    for j, key in enumerate(keys):
+        col = a[:, j][~np.isnan(a[:, j])]
+        # e.g. shots missing for every match in the window -> league default,
+        # never NaN (Logistic Regression / Random Forest cannot take NaN)
+        out[key] = float(col.mean()) if len(col) else DEFAULTS[key]
+    return out
 
 
 def build_features(matches):
@@ -96,8 +105,8 @@ def build_features(matches):
         h, a, dt = m.home_team, m.away_team, pd.Timestamp(m._dt)
         hf, af = agg(form[h]), agg(form[a])
         hh, aa = agg(home_form[h]), agg(away_form[a])
-        rest_h = min((dt - last_date[h]).days, 21) if h in last_date else 7
-        rest_a = min((dt - last_date[a]).days, 21) if a in last_date else 7
+        rest_h = max(0, min((dt - last_date[h]).days, 21)) if h in last_date else 7
+        rest_a = max(0, min((dt - last_date[a]).days, 21)) if a in last_date else 7
         rows.append({
             "date": m.date, "season": m.season, "season_code": m.season_code,
             "home_team": h, "away_team": a, "result": m.result,
@@ -162,6 +171,9 @@ def main():
     Xtr, ytr = train[FEATURES].values, train.result.map({c:i for i,c in enumerate(CLASSES)}).values
     Xte, yte = test[FEATURES].values, test.result.map({c:i for i,c in enumerate(CLASSES)}).values
     print(f"train {len(train)} test {len(test)} fetched {fetched_at}")
+    if train.empty or test.empty:
+        raise RuntimeError(f"empty split (train={len(train)}, test={len(test)}); "
+                           "check TRAIN_SEASONS/TEST_SEASON against fetched data")
 
     models = {
         "Logistic Regression": make_pipeline(StandardScaler(),
@@ -202,7 +214,9 @@ def main():
     p_best = probs[best_name]
     calib = []
     for lo in np.arange(0, 1, 0.2):
-        mask = (p_best[:,0] >= lo) & (p_best[:,0] < lo + 0.2)
+        # last bin is closed so a predicted probability of exactly 1.0 counts
+        mask = (p_best[:,0] >= lo) & (p_best[:,0] < lo + 0.2 if lo < 0.8
+                                       else p_best[:,0] <= 1.0)
         if mask.sum() >= 10:
             calib.append({"bin": f"{lo:.1f}-{lo+0.2:.1f}", "n": int(mask.sum()),
                           "pred_home": round(float(p_best[mask,0].mean()),3),

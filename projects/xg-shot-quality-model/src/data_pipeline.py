@@ -69,8 +69,8 @@ def extract_shots(events: list[dict], match: dict) -> list[dict]:
         if key_pass is not None:
             p = key_pass.get("pass", {})
             # pass.type is absent for ordinary open-play passes.
-            assist_type = p.get("type", {}).get("name", "Regular Play")
-            pass_height = p.get("height", {}).get("name", "Unknown")
+            assist_type = (p.get("type") or {}).get("name", "Regular Play")
+            pass_height = (p.get("height") or {}).get("name", "Unknown")
             if key_pass.get("location"):
                 assist_x, assist_y = key_pass["location"]
 
@@ -111,8 +111,11 @@ def extract_shots(events: list[dict], match: dict) -> list[dict]:
 
 
 def fetch_all_shots(max_workers: int = 16, limit_matches: int | None = None) -> pd.DataFrame:
+    if limit_matches is not None and limit_matches < 1:
+        # --limit-matches 0 used to be falsy and fetch the full season.
+        raise ValueError("limit_matches must be >= 1 (or None for all matches)")
     matches = fetch_matches()
-    if limit_matches:
+    if limit_matches is not None:
         matches = matches[:limit_matches]
     print(f"{COMPETITION_NAME} {SEASON_NAME}: {len(matches)} matches "
           f"({matches[0]['match_date']} to {matches[-1]['match_date']})")
