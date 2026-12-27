@@ -1,0 +1,1175 @@
+{
+  "dataset": {
+    "source": "StatsBomb Open Data",
+    "source_url": "https://github.com/statsbomb/open-data",
+    "competition": "Premier League",
+    "season": "2015/2016",
+    "competition_id": 2,
+    "season_id": 27,
+    "fetch_date_ist": "2026-12-27 15:20 IST",
+    "n_matches": 380,
+    "n_shots": 9908,
+    "n_goals": 988,
+    "goal_rate": 0.0997,
+    "n_penalties": 91,
+    "date_range": [
+      "2015-08-08",
+      "2016-05-17"
+    ]
+  },
+  "features": [
+    "x",
+    "y",
+    "distance_to_goal",
+    "log_distance",
+    "angle_deg",
+    "dx_to_goal",
+    "dy_from_centre_abs",
+    "assist_x",
+    "assist_y",
+    "defenders_in_triangle",
+    "nearest_opponent_dist",
+    "gk_dist_to_shooter",
+    "gk_dist_to_goal",
+    "opponents_in_box",
+    "first_time",
+    "one_on_one",
+    "aerial_won",
+    "under_pressure",
+    "has_key_pass",
+    "is_cutback",
+    "is_header",
+    "is_penalty",
+    "inside_box",
+    "body_part",
+    "technique",
+    "shot_type",
+    "play_pattern",
+    "assist_type",
+    "pass_height"
+  ],
+  "categorical_features": [
+    "body_part",
+    "technique",
+    "shot_type",
+    "play_pattern",
+    "assist_type",
+    "pass_height"
+  ],
+  "leakage_exclusions": [
+    "outcome",
+    "end_location",
+    "statsbomb_xg (benchmark only)",
+    "related_events"
+  ],
+  "split": {
+    "train_matches": 303,
+    "test_matches": 77,
+    "train_shots": 7829,
+    "test_shots": 2079,
+    "train_date_range": [
+      "2015-08-08",
+      "2016-03-20"
+    ],
+    "test_date_range": [
+      "2016-04-02",
+      "2016-05-17"
+    ]
+  },
+  "models": {
+    "Baseline (train goal rate)": {
+      "roc_auc": 0.5,
+      "log_loss": 0.3467,
+      "brier": 0.0978,
+      "ece": 0.0158,
+      "accuracy_at_0_5": 0.8903,
+      "mean_pred_xg": 0.0971,
+      "observed_goal_rate": 0.1097,
+      "n_shots": 2079,
+      "n_goals": 228,
+      "non_penalty": {
+        "roc_auc": 0.5,
+        "log_loss": 0.331,
+        "brier": 0.0921,
+        "ece": 0.0123,
+        "accuracy_at_0_5": 0.8974,
+        "mean_pred_xg": 0.0971,
+        "observed_goal_rate": 0.1026,
+        "n_shots": 2056,
+        "n_goals": 211
+      }
+    },
+    "Logistic Regression": {
+      "roc_auc": 0.7879,
+      "log_loss": 0.2893,
+      "brier": 0.0825,
+      "ece": 0.0133,
+      "accuracy_at_0_5": 0.898,
+      "mean_pred_xg": 0.1002,
+      "observed_goal_rate": 0.1097,
+      "n_shots": 2079,
+      "n_goals": 228,
+      "non_penalty": {
+        "roc_auc": 0.7735,
+        "log_loss": 0.2817,
+        "brier": 0.0804,
+        "ece": 0.0137,
+        "accuracy_at_0_5": 0.8998,
+        "mean_pred_xg": 0.0918,
+        "observed_goal_rate": 0.1026,
+        "n_shots": 2056,
+        "n_goals": 211
+      }
+    },
+    "Random Forest": {
+      "roc_auc": 0.7726,
+      "log_loss": 0.2881,
+      "brier": 0.0821,
+      "ece": 0.0132,
+      "accuracy_at_0_5": 0.8975,
+      "mean_pred_xg": 0.1043,
+      "observed_goal_rate": 0.1097,
+      "n_shots": 2079,
+      "n_goals": 228,
+      "non_penalty": {
+        "roc_auc": 0.7566,
+        "log_loss": 0.2883,
+        "brier": 0.0821,
+        "ece": 0.0118,
+        "accuracy_at_0_5": 0.8983,
+        "mean_pred_xg": 0.0964,
+        "observed_goal_rate": 0.1026,
+        "n_shots": 2056,
+        "n_goals": 211
+      }
+    },
+    "Hist Gradient Boosting": {
+      "roc_auc": 0.7587,
+      "log_loss": 0.3116,
+      "brier": 0.0844,
+      "ece": 0.0349,
+      "accuracy_at_0_5": 0.8942,
+      "mean_pred_xg": 0.0884,
+      "observed_goal_rate": 0.1097,
+      "n_shots": 2079,
+      "n_goals": 228,
+      "non_penalty": {
+        "roc_auc": 0.7411,
+        "log_loss": 0.3127,
+        "brier": 0.0847,
+        "ece": 0.0394,
+        "accuracy_at_0_5": 0.894,
+        "mean_pred_xg": 0.0804,
+        "observed_goal_rate": 0.1026,
+        "n_shots": 2056,
+        "n_goals": 211
+      }
+    },
+    "XGBoost": {
+      "roc_auc": 0.7677,
+      "log_loss": 0.2911,
+      "brier": 0.0812,
+      "ece": 0.0239,
+      "accuracy_at_0_5": 0.8995,
+      "mean_pred_xg": 0.0975,
+      "observed_goal_rate": 0.1097,
+      "n_shots": 2079,
+      "n_goals": 228,
+      "non_penalty": {
+        "roc_auc": 0.7509,
+        "log_loss": 0.292,
+        "brier": 0.0815,
+        "ece": 0.0245,
+        "accuracy_at_0_5": 0.8993,
+        "mean_pred_xg": 0.0896,
+        "observed_goal_rate": 0.1026,
+        "n_shots": 2056,
+        "n_goals": 211
+      }
+    },
+    "StatsBomb xG (benchmark, not a feature)": {
+      "roc_auc": 0.7963,
+      "log_loss": 0.2789,
+      "brier": 0.0792,
+      "ece": 0.0167,
+      "accuracy_at_0_5": 0.9048,
+      "mean_pred_xg": 0.1019,
+      "observed_goal_rate": 0.1097,
+      "n_shots": 2079,
+      "n_goals": 228,
+      "non_penalty": {
+        "roc_auc": 0.7825,
+        "log_loss": 0.2755,
+        "brier": 0.0779,
+        "ece": 0.0137,
+        "accuracy_at_0_5": 0.9066,
+        "mean_pred_xg": 0.0942,
+        "observed_goal_rate": 0.1026,
+        "n_shots": 2056,
+        "n_goals": 211
+      }
+    }
+  },
+  "best_model": "Random Forest",
+  "best_model_feature_importances": [
+    {
+      "feature": "gk_dist_to_shooter",
+      "importance": 0.0934
+    },
+    {
+      "feature": "angle_deg",
+      "importance": 0.0872
+    },
+    {
+      "feature": "distance_to_goal",
+      "importance": 0.0782
+    },
+    {
+      "feature": "log_distance",
+      "importance": 0.0776
+    },
+    {
+      "feature": "gk_dist_to_goal",
+      "importance": 0.0682
+    },
+    {
+      "feature": "nearest_opponent_dist",
+      "importance": 0.0592
+    },
+    {
+      "feature": "dx_to_goal",
+      "importance": 0.0569
+    },
+    {
+      "feature": "dy_from_centre_abs",
+      "importance": 0.056
+    },
+    {
+      "feature": "x",
+      "importance": 0.055
+    },
+    {
+      "feature": "y",
+      "importance": 0.0463
+    },
+    {
+      "feature": "assist_y",
+      "importance": 0.0351
+    },
+    {
+      "feature": "assist_x",
+      "importance": 0.0348
+    },
+    {
+      "feature": "opponents_in_box",
+      "importance": 0.0304
+    },
+    {
+      "feature": "shot_type_Penalty",
+      "importance": 0.0255
+    },
+    {
+      "feature": "is_penalty",
+      "importance": 0.0232
+    }
+  ],
+  "logistic_coefficients": [
+    {
+      "feature": "distance_to_goal",
+      "coefficient": -1.6929
+    },
+    {
+      "feature": "technique_Overhead Kick",
+      "coefficient": -1.0675
+    },
+    {
+      "feature": "technique_Diving Header",
+      "coefficient": 1.0626
+    },
+    {
+      "feature": "shot_type_Open Play",
+      "coefficient": -0.977
+    },
+    {
+      "feature": "log_distance",
+      "coefficient": 0.7109
+    },
+    {
+      "feature": "technique_Lob",
+      "coefficient": 0.7075
+    },
+    {
+      "feature": "angle_deg",
+      "coefficient": 0.6193
+    },
+    {
+      "feature": "technique_Volley",
+      "coefficient": -0.527
+    },
+    {
+      "feature": "technique_Half Volley",
+      "coefficient": -0.5174
+    },
+    {
+      "feature": "shot_type_Corner",
+      "coefficient": 0.4256
+    },
+    {
+      "feature": "gk_dist_to_goal",
+      "coefficient": 0.3516
+    },
+    {
+      "feature": "gk_dist_to_shooter",
+      "coefficient": 0.3363
+    },
+    {
+      "feature": "body_part_Left Foot",
+      "coefficient": -0.3333
+    },
+    {
+      "feature": "assist_type_Throw-in",
+      "coefficient": 0.3325
+    },
+    {
+      "feature": "nearest_opponent_dist",
+      "coefficient": 0.3168
+    }
+  ],
+  "calibration_test_best_model": [
+    {
+      "bin": 0,
+      "mean_pred": 0.0088,
+      "observed_rate": 0.024,
+      "count": 208,
+      "goals": 5.0
+    },
+    {
+      "bin": 1,
+      "mean_pred": 0.0181,
+      "observed_rate": 0.0192,
+      "count": 208,
+      "goals": 4.0
+    },
+    {
+      "bin": 2,
+      "mean_pred": 0.027,
+      "observed_rate": 0.0288,
+      "count": 208,
+      "goals": 6.0
+    },
+    {
+      "bin": 3,
+      "mean_pred": 0.0379,
+      "observed_rate": 0.0769,
+      "count": 208,
+      "goals": 16.0
+    },
+    {
+      "bin": 4,
+      "mean_pred": 0.0512,
+      "observed_rate": 0.0577,
+      "count": 208,
+      "goals": 12.0
+    },
+    {
+      "bin": 5,
+      "mean_pred": 0.067,
+      "observed_rate": 0.0821,
+      "count": 207,
+      "goals": 17.0
+    },
+    {
+      "bin": 6,
+      "mean_pred": 0.0902,
+      "observed_rate": 0.0865,
+      "count": 208,
+      "goals": 18.0
+    },
+    {
+      "bin": 7,
+      "mean_pred": 0.1267,
+      "observed_rate": 0.1202,
+      "count": 208,
+      "goals": 25.0
+    },
+    {
+      "bin": 8,
+      "mean_pred": 0.1974,
+      "observed_rate": 0.2115,
+      "count": 208,
+      "goals": 44.0
+    },
+    {
+      "bin": 9,
+      "mean_pred": 0.4183,
+      "observed_rate": 0.3894,
+      "count": 208,
+      "goals": 81.0
+    }
+  ],
+  "oof_metrics_best_model": {
+    "roc_auc": 0.7877,
+    "log_loss": 0.2641,
+    "brier": 0.0738,
+    "ece": 0.0081,
+    "accuracy_at_0_5": 0.9098,
+    "mean_pred_xg": 0.1016,
+    "observed_goal_rate": 0.0997,
+    "n_shots": 9908,
+    "n_goals": 988
+  },
+  "player_overperformance_min50": [
+    {
+      "player": "Sergio Leonel Ag\u00fcero del Castillo",
+      "shots": 118,
+      "goals": 24,
+      "xg": 17.816,
+      "statsbomb_xg": 17.673,
+      "goals_minus_xg": 6.184,
+      "xg_per_shot": 0.151,
+      "conversion": 0.203
+    },
+    {
+      "player": "Anthony Martial",
+      "shots": 57,
+      "goals": 11,
+      "xg": 6.185,
+      "statsbomb_xg": 6.901,
+      "goals_minus_xg": 4.815,
+      "xg_per_shot": 0.109,
+      "conversion": 0.193
+    },
+    {
+      "player": "Riyad Mahrez",
+      "shots": 87,
+      "goals": 17,
+      "xg": 12.762,
+      "statsbomb_xg": 12.164,
+      "goals_minus_xg": 4.238,
+      "xg_per_shot": 0.147,
+      "conversion": 0.195
+    },
+    {
+      "player": "Dimitri Payet",
+      "shots": 69,
+      "goals": 9,
+      "xg": 5.057,
+      "statsbomb_xg": 5.067,
+      "goals_minus_xg": 3.943,
+      "xg_per_shot": 0.073,
+      "conversion": 0.13
+    },
+    {
+      "player": "Gylfi \u00de\u00f3r Sigur\u00f0sson",
+      "shots": 89,
+      "goals": 11,
+      "xg": 7.215,
+      "statsbomb_xg": 7.495,
+      "goals_minus_xg": 3.785,
+      "xg_per_shot": 0.081,
+      "conversion": 0.124
+    },
+    {
+      "player": "Nathan Redmond",
+      "shots": 53,
+      "goals": 6,
+      "xg": 2.482,
+      "statsbomb_xg": 2.683,
+      "goals_minus_xg": 3.518,
+      "xg_per_shot": 0.047,
+      "conversion": 0.113
+    },
+    {
+      "player": "Andr\u00e9 Ayew Pel\u00e9",
+      "shots": 69,
+      "goals": 12,
+      "xg": 8.569,
+      "statsbomb_xg": 7.593,
+      "goals_minus_xg": 3.431,
+      "xg_per_shot": 0.124,
+      "conversion": 0.174
+    },
+    {
+      "player": "Harry Kane",
+      "shots": 158,
+      "goals": 25,
+      "xg": 21.713,
+      "statsbomb_xg": 21.635,
+      "goals_minus_xg": 3.287,
+      "xg_per_shot": 0.137,
+      "conversion": 0.158
+    },
+    {
+      "player": "Roberto Firmino Barbosa de Oliveira",
+      "shots": 65,
+      "goals": 10,
+      "xg": 6.732,
+      "statsbomb_xg": 7.352,
+      "goals_minus_xg": 3.268,
+      "xg_per_shot": 0.104,
+      "conversion": 0.154
+    },
+    {
+      "player": "Georginio Wijnaldum",
+      "shots": 54,
+      "goals": 11,
+      "xg": 7.898,
+      "statsbomb_xg": 7.722,
+      "goals_minus_xg": 3.102,
+      "xg_per_shot": 0.146,
+      "conversion": 0.204
+    },
+    {
+      "player": "Graziano Pell\u00e8",
+      "shots": 82,
+      "goals": 11,
+      "xg": 8.329,
+      "statsbomb_xg": 7.72,
+      "goals_minus_xg": 2.671,
+      "xg_per_shot": 0.102,
+      "conversion": 0.134
+    },
+    {
+      "player": "Olivier Giroud",
+      "shots": 103,
+      "goals": 16,
+      "xg": 13.633,
+      "statsbomb_xg": 13.018,
+      "goals_minus_xg": 2.367,
+      "xg_per_shot": 0.132,
+      "conversion": 0.155
+    },
+    {
+      "player": "Jermain Defoe",
+      "shots": 88,
+      "goals": 15,
+      "xg": 12.706,
+      "statsbomb_xg": 13.21,
+      "goals_minus_xg": 2.294,
+      "xg_per_shot": 0.144,
+      "conversion": 0.17
+    },
+    {
+      "player": "Andy Carroll",
+      "shots": 55,
+      "goals": 9,
+      "xg": 6.729,
+      "statsbomb_xg": 6.285,
+      "goals_minus_xg": 2.271,
+      "xg_per_shot": 0.122,
+      "conversion": 0.164
+    },
+    {
+      "player": "Bamidele Alli",
+      "shots": 73,
+      "goals": 10,
+      "xg": 7.987,
+      "statsbomb_xg": 8.398,
+      "goals_minus_xg": 2.013,
+      "xg_per_shot": 0.109,
+      "conversion": 0.137
+    },
+    {
+      "player": "Michail Antonio",
+      "shots": 56,
+      "goals": 8,
+      "xg": 6.024,
+      "statsbomb_xg": 5.605,
+      "goals_minus_xg": 1.976,
+      "xg_per_shot": 0.108,
+      "conversion": 0.143
+    },
+    {
+      "player": "Ayoze P\u00e9rez Guti\u00e9rrez",
+      "shots": 51,
+      "goals": 6,
+      "xg": 4.118,
+      "statsbomb_xg": 3.685,
+      "goals_minus_xg": 1.882,
+      "xg_per_shot": 0.081,
+      "conversion": 0.118
+    },
+    {
+      "player": "Jordan Ayew",
+      "shots": 61,
+      "goals": 7,
+      "xg": 5.408,
+      "statsbomb_xg": 5.246,
+      "goals_minus_xg": 1.592,
+      "xg_per_shot": 0.089,
+      "conversion": 0.115
+    },
+    {
+      "player": "Wayne Mark Rooney",
+      "shots": 71,
+      "goals": 8,
+      "xg": 6.564,
+      "statsbomb_xg": 6.895,
+      "goals_minus_xg": 1.436,
+      "xg_per_shot": 0.092,
+      "conversion": 0.113
+    },
+    {
+      "player": "Philippe Coutinho Correia",
+      "shots": 111,
+      "goals": 8,
+      "xg": 6.71,
+      "statsbomb_xg": 7.128,
+      "goals_minus_xg": 1.29,
+      "xg_per_shot": 0.06,
+      "conversion": 0.072
+    },
+    {
+      "player": "Pedro Eliezer Rodr\u00edguez Ledesma",
+      "shots": 59,
+      "goals": 7,
+      "xg": 5.744,
+      "statsbomb_xg": 5.979,
+      "goals_minus_xg": 1.256,
+      "xg_per_shot": 0.097,
+      "conversion": 0.119
+    },
+    {
+      "player": "Alexis Alejandro S\u00e1nchez S\u00e1nchez",
+      "shots": 111,
+      "goals": 13,
+      "xg": 11.951,
+      "statsbomb_xg": 11.263,
+      "goals_minus_xg": 1.049,
+      "xg_per_shot": 0.108,
+      "conversion": 0.117
+    },
+    {
+      "player": "Willian Borges da Silva",
+      "shots": 59,
+      "goals": 5,
+      "xg": 4.021,
+      "statsbomb_xg": 3.728,
+      "goals_minus_xg": 0.979,
+      "xg_per_shot": 0.068,
+      "conversion": 0.085
+    },
+    {
+      "player": "Jamie Vardy",
+      "shots": 118,
+      "goals": 24,
+      "xg": 23.064,
+      "statsbomb_xg": 22.299,
+      "goals_minus_xg": 0.936,
+      "xg_per_shot": 0.195,
+      "conversion": 0.203
+    },
+    {
+      "player": "Du\u0161an Tadi\u0107",
+      "shots": 56,
+      "goals": 7,
+      "xg": 6.173,
+      "statsbomb_xg": 6.783,
+      "goals_minus_xg": 0.827,
+      "xg_per_shot": 0.11,
+      "conversion": 0.125
+    },
+    {
+      "player": "Yannick Bolasie Yala",
+      "shots": 58,
+      "goals": 5,
+      "xg": 4.212,
+      "statsbomb_xg": 4.332,
+      "goals_minus_xg": 0.788,
+      "xg_per_shot": 0.073,
+      "conversion": 0.086
+    },
+    {
+      "player": "Shane Long",
+      "shots": 63,
+      "goals": 10,
+      "xg": 9.277,
+      "statsbomb_xg": 7.984,
+      "goals_minus_xg": 0.723,
+      "xg_per_shot": 0.147,
+      "conversion": 0.159
+    },
+    {
+      "player": "Gn\u00e9gn\u00e9ri Yaya Tour\u00e9",
+      "shots": 74,
+      "goals": 6,
+      "xg": 5.289,
+      "statsbomb_xg": 5.881,
+      "goals_minus_xg": 0.711,
+      "xg_per_shot": 0.071,
+      "conversion": 0.081
+    },
+    {
+      "player": "Diego da Silva Costa",
+      "shots": 70,
+      "goals": 12,
+      "xg": 11.663,
+      "statsbomb_xg": 11.809,
+      "goals_minus_xg": 0.337,
+      "xg_per_shot": 0.167,
+      "conversion": 0.171
+    },
+    {
+      "player": "Robert Brady",
+      "shots": 54,
+      "goals": 3,
+      "xg": 2.869,
+      "statsbomb_xg": 3.112,
+      "goals_minus_xg": 0.131,
+      "xg_per_shot": 0.053,
+      "conversion": 0.056
+    },
+    {
+      "player": "Christian Dannemann Eriksen",
+      "shots": 99,
+      "goals": 6,
+      "xg": 5.89,
+      "statsbomb_xg": 5.11,
+      "goals_minus_xg": 0.11,
+      "xg_per_shot": 0.059,
+      "conversion": 0.061
+    },
+    {
+      "player": "Ross Barkley",
+      "shots": 95,
+      "goals": 8,
+      "xg": 7.944,
+      "statsbomb_xg": 7.685,
+      "goals_minus_xg": 0.056,
+      "xg_per_shot": 0.084,
+      "conversion": 0.084
+    },
+    {
+      "player": "Romelu Lukaku Menama",
+      "shots": 116,
+      "goals": 18,
+      "xg": 18.223,
+      "statsbomb_xg": 18.157,
+      "goals_minus_xg": -0.223,
+      "xg_per_shot": 0.157,
+      "conversion": 0.155
+    },
+    {
+      "player": "Raheem Sterling",
+      "shots": 51,
+      "goals": 6,
+      "xg": 6.299,
+      "statsbomb_xg": 6.412,
+      "goals_minus_xg": -0.299,
+      "xg_per_shot": 0.124,
+      "conversion": 0.118
+    },
+    {
+      "player": "Juan Manuel Mata Garc\u00eda",
+      "shots": 58,
+      "goals": 6,
+      "xg": 6.326,
+      "statsbomb_xg": 5.867,
+      "goals_minus_xg": -0.326,
+      "xg_per_shot": 0.109,
+      "conversion": 0.103
+    },
+    {
+      "player": "Jos\u00e9 Salom\u00f3n Rond\u00f3n Gim\u00e9nez",
+      "shots": 72,
+      "goals": 9,
+      "xg": 9.402,
+      "statsbomb_xg": 8.339,
+      "goals_minus_xg": -0.402,
+      "xg_per_shot": 0.131,
+      "conversion": 0.125
+    },
+    {
+      "player": "Troy Deeney",
+      "shots": 94,
+      "goals": 13,
+      "xg": 13.429,
+      "statsbomb_xg": 12.086,
+      "goals_minus_xg": -0.429,
+      "xg_per_shot": 0.143,
+      "conversion": 0.138
+    },
+    {
+      "player": "Matt Ritchie",
+      "shots": 79,
+      "goals": 4,
+      "xg": 4.495,
+      "statsbomb_xg": 4.637,
+      "goals_minus_xg": -0.495,
+      "xg_per_shot": 0.057,
+      "conversion": 0.051
+    },
+    {
+      "player": "Joshua King",
+      "shots": 56,
+      "goals": 6,
+      "xg": 6.55,
+      "statsbomb_xg": 5.836,
+      "goals_minus_xg": -0.55,
+      "xg_per_shot": 0.117,
+      "conversion": 0.107
+    },
+    {
+      "player": "Marko Arnautovi\u0107",
+      "shots": 72,
+      "goals": 11,
+      "xg": 11.589,
+      "statsbomb_xg": 11.08,
+      "goals_minus_xg": -0.589,
+      "xg_per_shot": 0.161,
+      "conversion": 0.153
+    },
+    {
+      "player": "Craig Gardner",
+      "shots": 50,
+      "goals": 3,
+      "xg": 3.615,
+      "statsbomb_xg": 3.893,
+      "goals_minus_xg": -0.615,
+      "xg_per_shot": 0.072,
+      "conversion": 0.06
+    },
+    {
+      "player": "Rudy Gestede",
+      "shots": 63,
+      "goals": 5,
+      "xg": 5.67,
+      "statsbomb_xg": 5.239,
+      "goals_minus_xg": -0.67,
+      "xg_per_shot": 0.09,
+      "conversion": 0.079
+    },
+    {
+      "player": "Baf\u00e9timbi Gomis",
+      "shots": 59,
+      "goals": 6,
+      "xg": 7.266,
+      "statsbomb_xg": 7.628,
+      "goals_minus_xg": -1.266,
+      "xg_per_shot": 0.123,
+      "conversion": 0.102
+    },
+    {
+      "player": "Yohan Cabaye",
+      "shots": 69,
+      "goals": 5,
+      "xg": 6.516,
+      "statsbomb_xg": 6.585,
+      "goals_minus_xg": -1.516,
+      "xg_per_shot": 0.094,
+      "conversion": 0.072
+    },
+    {
+      "player": "Christian Benteke Liolo",
+      "shots": 64,
+      "goals": 9,
+      "xg": 10.647,
+      "statsbomb_xg": 11.004,
+      "goals_minus_xg": -1.647,
+      "xg_per_shot": 0.166,
+      "conversion": 0.141
+    },
+    {
+      "player": "Odion Jude Ighalo",
+      "shots": 111,
+      "goals": 15,
+      "xg": 16.679,
+      "statsbomb_xg": 16.919,
+      "goals_minus_xg": -1.679,
+      "xg_per_shot": 0.15,
+      "conversion": 0.135
+    },
+    {
+      "player": "Erik Lamela",
+      "shots": 59,
+      "goals": 5,
+      "xg": 6.716,
+      "statsbomb_xg": 5.872,
+      "goals_minus_xg": -1.716,
+      "xg_per_shot": 0.114,
+      "conversion": 0.085
+    },
+    {
+      "player": "Jason Puncheon",
+      "shots": 53,
+      "goals": 2,
+      "xg": 3.788,
+      "statsbomb_xg": 3.576,
+      "goals_minus_xg": -1.788,
+      "xg_per_shot": 0.071,
+      "conversion": 0.038
+    },
+    {
+      "player": "Aaron Ramsey",
+      "shots": 67,
+      "goals": 5,
+      "xg": 7.092,
+      "statsbomb_xg": 7.372,
+      "goals_minus_xg": -2.092,
+      "xg_per_shot": 0.106,
+      "conversion": 0.075
+    },
+    {
+      "player": "Sadio Man\u00e9",
+      "shots": 86,
+      "goals": 11,
+      "xg": 13.122,
+      "statsbomb_xg": 12.052,
+      "goals_minus_xg": -2.122,
+      "xg_per_shot": 0.153,
+      "conversion": 0.128
+    },
+    {
+      "player": "Oscar dos Santos Emboaba J\u00fanior",
+      "shots": 51,
+      "goals": 3,
+      "xg": 5.259,
+      "statsbomb_xg": 5.11,
+      "goals_minus_xg": -2.259,
+      "xg_per_shot": 0.103,
+      "conversion": 0.059
+    },
+    {
+      "player": "Jonjo Shelvey",
+      "shots": 57,
+      "goals": 1,
+      "xg": 3.345,
+      "statsbomb_xg": 2.705,
+      "goals_minus_xg": -2.345,
+      "xg_per_shot": 0.059,
+      "conversion": 0.018
+    },
+    {
+      "player": "Memphis Depay",
+      "shots": 56,
+      "goals": 2,
+      "xg": 4.406,
+      "statsbomb_xg": 4.382,
+      "goals_minus_xg": -2.406,
+      "xg_per_shot": 0.079,
+      "conversion": 0.036
+    },
+    {
+      "player": "Wilfried Guemiand Bony",
+      "shots": 61,
+      "goals": 4,
+      "xg": 7.37,
+      "statsbomb_xg": 7.28,
+      "goals_minus_xg": -3.37,
+      "xg_per_shot": 0.121,
+      "conversion": 0.066
+    },
+    {
+      "player": "Aleksandar Mitrovi\u0107",
+      "shots": 80,
+      "goals": 9,
+      "xg": 13.013,
+      "statsbomb_xg": 11.861,
+      "goals_minus_xg": -4.013,
+      "xg_per_shot": 0.163,
+      "conversion": 0.112
+    }
+  ],
+  "team_overperformance": [
+    {
+      "team": "Manchester City",
+      "shots": 614,
+      "goals": 71,
+      "xg": 62.678,
+      "statsbomb_xg": 64.555,
+      "goals_minus_xg": 8.322,
+      "xg_per_shot": 0.102,
+      "conversion": 0.116
+    },
+    {
+      "team": "West Ham United",
+      "shots": 559,
+      "goals": 64,
+      "xg": 58.302,
+      "statsbomb_xg": 54.527,
+      "goals_minus_xg": 5.698,
+      "xg_per_shot": 0.104,
+      "conversion": 0.114
+    },
+    {
+      "team": "Manchester United",
+      "shots": 431,
+      "goals": 46,
+      "xg": 40.892,
+      "statsbomb_xg": 42.199,
+      "goals_minus_xg": 5.108,
+      "xg_per_shot": 0.095,
+      "conversion": 0.107
+    },
+    {
+      "team": "Tottenham Hotspur",
+      "shots": 656,
+      "goals": 68,
+      "xg": 63.108,
+      "statsbomb_xg": 62.356,
+      "goals_minus_xg": 4.892,
+      "xg_per_shot": 0.096,
+      "conversion": 0.104
+    },
+    {
+      "team": "Liverpool",
+      "shots": 635,
+      "goals": 62,
+      "xg": 57.489,
+      "statsbomb_xg": 58.374,
+      "goals_minus_xg": 4.511,
+      "xg_per_shot": 0.091,
+      "conversion": 0.098
+    },
+    {
+      "team": "Everton",
+      "shots": 498,
+      "goals": 56,
+      "xg": 52.014,
+      "statsbomb_xg": 50.615,
+      "goals_minus_xg": 3.986,
+      "xg_per_shot": 0.104,
+      "conversion": 0.112
+    },
+    {
+      "team": "Newcastle United",
+      "shots": 404,
+      "goals": 43,
+      "xg": 42.764,
+      "statsbomb_xg": 40.665,
+      "goals_minus_xg": 0.236,
+      "xg_per_shot": 0.106,
+      "conversion": 0.106
+    },
+    {
+      "team": "Sunderland",
+      "shots": 451,
+      "goals": 44,
+      "xg": 44.296,
+      "statsbomb_xg": 42.488,
+      "goals_minus_xg": -0.296,
+      "xg_per_shot": 0.098,
+      "conversion": 0.098
+    },
+    {
+      "team": "AFC Bournemouth",
+      "shots": 478,
+      "goals": 43,
+      "xg": 43.52,
+      "statsbomb_xg": 40.352,
+      "goals_minus_xg": -0.52,
+      "xg_per_shot": 0.091,
+      "conversion": 0.09
+    },
+    {
+      "team": "Chelsea",
+      "shots": 535,
+      "goals": 55,
+      "xg": 56.456,
+      "statsbomb_xg": 53.58,
+      "goals_minus_xg": -1.456,
+      "xg_per_shot": 0.106,
+      "conversion": 0.103
+    },
+    {
+      "team": "Southampton",
+      "shots": 527,
+      "goals": 57,
+      "xg": 58.496,
+      "statsbomb_xg": 54.223,
+      "goals_minus_xg": -1.496,
+      "xg_per_shot": 0.111,
+      "conversion": 0.108
+    },
+    {
+      "team": "Swansea City",
+      "shots": 448,
+      "goals": 41,
+      "xg": 43.078,
+      "statsbomb_xg": 42.145,
+      "goals_minus_xg": -2.078,
+      "xg_per_shot": 0.096,
+      "conversion": 0.092
+    },
+    {
+      "team": "Leicester City",
+      "shots": 525,
+      "goals": 67,
+      "xg": 69.324,
+      "statsbomb_xg": 66.282,
+      "goals_minus_xg": -2.324,
+      "xg_per_shot": 0.132,
+      "conversion": 0.128
+    },
+    {
+      "team": "Norwich City",
+      "shots": 424,
+      "goals": 38,
+      "xg": 41.0,
+      "statsbomb_xg": 38.891,
+      "goals_minus_xg": -3.0,
+      "xg_per_shot": 0.097,
+      "conversion": 0.09
+    },
+    {
+      "team": "Stoke City",
+      "shots": 425,
+      "goals": 40,
+      "xg": 44.156,
+      "statsbomb_xg": 40.369,
+      "goals_minus_xg": -4.156,
+      "xg_per_shot": 0.104,
+      "conversion": 0.094
+    },
+    {
+      "team": "Aston Villa",
+      "shots": 392,
+      "goals": 25,
+      "xg": 30.152,
+      "statsbomb_xg": 29.581,
+      "goals_minus_xg": -5.152,
+      "xg_per_shot": 0.077,
+      "conversion": 0.064
+    },
+    {
+      "team": "Arsenal",
+      "shots": 583,
+      "goals": 62,
+      "xg": 67.32,
+      "statsbomb_xg": 65.088,
+      "goals_minus_xg": -5.32,
+      "xg_per_shot": 0.115,
+      "conversion": 0.106
+    },
+    {
+      "team": "Crystal Palace",
+      "shots": 477,
+      "goals": 38,
+      "xg": 46.031,
+      "statsbomb_xg": 42.383,
+      "goals_minus_xg": -8.031,
+      "xg_per_shot": 0.097,
+      "conversion": 0.08
+    },
+    {
+      "team": "West Bromwich Albion",
+      "shots": 396,
+      "goals": 32,
+      "xg": 40.432,
+      "statsbomb_xg": 38.627,
+      "goals_minus_xg": -8.432,
+      "xg_per_shot": 0.102,
+      "conversion": 0.081
+    },
+    {
+      "team": "Watford",
+      "shots": 450,
+      "goals": 36,
+      "xg": 45.412,
+      "statsbomb_xg": 44.082,
+      "goals_minus_xg": -9.412,
+      "xg_per_shot": 0.101,
+      "conversion": 0.08
+    }
+  ]
+}
