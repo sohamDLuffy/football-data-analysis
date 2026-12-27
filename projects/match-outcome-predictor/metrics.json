@@ -1,0 +1,295 @@
+{
+  "fetched_at_ist": "2026-12-27 14:42 IST",
+  "sources": [
+    {
+      "season": "2018-19",
+      "url": "https://www.football-data.co.uk/mmz4281/1819/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2019-20",
+      "url": "https://www.football-data.co.uk/mmz4281/1920/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2020-21",
+      "url": "https://www.football-data.co.uk/mmz4281/2021/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2021-22",
+      "url": "https://www.football-data.co.uk/mmz4281/2122/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2022-23",
+      "url": "https://www.football-data.co.uk/mmz4281/2223/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2023-24",
+      "url": "https://www.football-data.co.uk/mmz4281/2324/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2024-25",
+      "url": "https://www.football-data.co.uk/mmz4281/2425/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2025-26",
+      "url": "https://www.football-data.co.uk/mmz4281/2526/E0.csv",
+      "rows": 380
+    },
+    {
+      "season": "2026-27",
+      "url": "https://www.football-data.co.uk/mmz4281/2627/E0.csv",
+      "rows": 160
+    }
+  ],
+  "total_matches": 3200,
+  "train_seasons": [
+    "2019-20",
+    "2020-21",
+    "2021-22",
+    "2022-23",
+    "2023-24",
+    "2024-25"
+  ],
+  "test_season": "2025-26",
+  "train_n": 2280,
+  "test_n": 380,
+  "features": [
+    "elo_diff",
+    "form_pts_diff",
+    "form_gf_diff",
+    "form_ga_diff",
+    "form_gd_diff",
+    "form_shots_diff",
+    "form_sot_diff",
+    "home_form_pts",
+    "away_form_pts",
+    "home_gf",
+    "away_gf",
+    "home_ga",
+    "away_ga",
+    "rest_diff",
+    "elo_home",
+    "elo_away"
+  ],
+  "results": [
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.4737,
+      "log_loss": 1.0328,
+      "brier": 0.6219,
+      "confusion_matrix": [
+        [
+          127,
+          0,
+          35
+        ],
+        [
+          67,
+          0,
+          37
+        ],
+        [
+          61,
+          0,
+          53
+        ]
+      ]
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.4842,
+      "log_loss": 1.0385,
+      "brier": 0.6264,
+      "confusion_matrix": [
+        [
+          126,
+          0,
+          36
+        ],
+        [
+          63,
+          0,
+          41
+        ],
+        [
+          56,
+          0,
+          58
+        ]
+      ]
+    },
+    {
+      "model": "Gradient Boosting",
+      "accuracy": 0.4474,
+      "log_loss": 1.095,
+      "brier": 0.6581,
+      "confusion_matrix": [
+        [
+          118,
+          8,
+          36
+        ],
+        [
+          58,
+          5,
+          41
+        ],
+        [
+          60,
+          7,
+          47
+        ]
+      ]
+    },
+    {
+      "model": "Baseline: always Home",
+      "accuracy": 0.4263,
+      "log_loss": null,
+      "brier": 1.1474,
+      "confusion_matrix": [
+        [
+          162,
+          0,
+          0
+        ],
+        [
+          104,
+          0,
+          0
+        ],
+        [
+          114,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "model": "Baseline: Elo-only logistic",
+      "accuracy": 0.4763,
+      "log_loss": 1.0262,
+      "brier": 0.6178,
+      "confusion_matrix": [
+        [
+          120,
+          0,
+          42
+        ],
+        [
+          62,
+          0,
+          42
+        ],
+        [
+          53,
+          0,
+          61
+        ]
+      ]
+    }
+  ],
+  "best_model": "Logistic Regression",
+  "feature_importance_rf": [
+    {
+      "feature": "elo_diff",
+      "importance": 0.2252
+    },
+    {
+      "feature": "elo_home",
+      "importance": 0.1395
+    },
+    {
+      "feature": "elo_away",
+      "importance": 0.0904
+    },
+    {
+      "feature": "form_shots_diff",
+      "importance": 0.0862
+    },
+    {
+      "feature": "form_gd_diff",
+      "importance": 0.0627
+    },
+    {
+      "feature": "form_sot_diff",
+      "importance": 0.0625
+    },
+    {
+      "feature": "form_pts_diff",
+      "importance": 0.0544
+    },
+    {
+      "feature": "form_ga_diff",
+      "importance": 0.0355
+    },
+    {
+      "feature": "home_gf",
+      "importance": 0.0353
+    },
+    {
+      "feature": "form_gf_diff",
+      "importance": 0.0339
+    },
+    {
+      "feature": "away_ga",
+      "importance": 0.0334
+    },
+    {
+      "feature": "home_ga",
+      "importance": 0.0331
+    },
+    {
+      "feature": "away_gf",
+      "importance": 0.0314
+    },
+    {
+      "feature": "away_form_pts",
+      "importance": 0.0309
+    },
+    {
+      "feature": "home_form_pts",
+      "importance": 0.0303
+    },
+    {
+      "feature": "rest_diff",
+      "importance": 0.0153
+    }
+  ],
+  "calibration_home_win": [
+    {
+      "bin": "0.0-0.2",
+      "n": 31,
+      "pred_home": 0.154,
+      "actual_home": 0.129
+    },
+    {
+      "bin": "0.2-0.4",
+      "n": 121,
+      "pred_home": 0.315,
+      "actual_home": 0.347
+    },
+    {
+      "bin": "0.4-0.6",
+      "n": 142,
+      "pred_home": 0.503,
+      "actual_home": 0.415
+    },
+    {
+      "bin": "0.6-0.8",
+      "n": 78,
+      "pred_home": 0.694,
+      "actual_home": 0.641
+    }
+  ],
+  "test_result_distribution": {
+    "H": 0.426,
+    "A": 0.3,
+    "D": 0.274
+  }
+}

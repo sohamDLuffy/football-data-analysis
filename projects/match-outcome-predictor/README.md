@@ -1,0 +1,115 @@
+# Premier League Match Outcome Predictor ⚽🤖
+
+**Portfolio project 2 — Soham Dhuri**
+Python + Machine Learning model that predicts Premier League match outcomes
+(Home win / Draw / Away win) as probabilities, using only information available
+before kick-off.
+
+> Not betting advice. Football is inherently unpredictable; probabilities are estimates.
+
+## Question
+How well can pre-match team form and strength ratings predict Premier League
+results — and can a machine-learning model beat simple baselines?
+
+## Data
+- **Source:** football-data.co.uk Premier League (E0) CSVs, fetched live
+  **27 Dec 2026, 14:42 IST**
+  (e.g. https://www.football-data.co.uk/mmz4281/2526/E0.csv — full URL list in `metrics.json`)
+- **3,200 matches:** 2018-19 to 2025-26 complete seasons (380 each) +
+  2026-27 partial season (160 matches at fetch time)
+- 2018-19 is a warm-up season for Elo/form history; the 2026-27 partial season
+  only refreshes current team ratings for `predict.py`
+
+## Features (pre-match only — no leakage)
+Features for each match are computed **before** that match is added to team
+history, in strict chronological order:
+- **Elo ratings** (start 1500, K=20, goal-difference multiplier, +60 home advantage), updated chronologically
+- **Rolling last-5 form:** points, goals for/against, goal difference, shots, shots on target (differences between teams)
+- **Home/away splits:** home team's home form, away team's away form
+- **Rest days** difference (capped at 21)
+
+## Split & models
+Chronological split (no shuffling — the future is never used to predict the past):
+- **Train:** 2019-20 to 2024-25 (2,280 matches)
+- **Test:** 2025-26 (380 matches; actual results 42.6% Home, 27.4% Draw, 30.0% Away)
+
+Models compared: Logistic Regression, Random Forest, Gradient Boosting,
+plus two baselines (always predict Home; Elo-only logistic regression).
+
+## Results (2025-26 test season)
+| Model | Accuracy | Log loss | Brier |
+|---|---|---|---|
+| **Logistic Regression (deployed)** | **47.4%** | **1.0328** | **0.6219** |
+| Random Forest | 48.4% | 1.0385 | 0.6264 |
+| Gradient Boosting | 44.7% | 1.0950 | 0.6581 |
+| Baseline: always Home | 42.6% | — | 1.1474 |
+| Baseline: Elo-only logistic | 47.6% | 1.0262 | 0.6178 |
+
+Honest findings:
+- All ML models beat always-Home (42.6%), but the simple **Elo-only baseline
+  had the best log loss (1.0262)** — extra form features added little beyond
+  team strength. Reporting this matters more than hiding it.
+- **Draws are the hard part:** Logistic Regression and Random Forest never
+  predicted a draw as the most likely outcome (confusion matrix in
+  `metrics.json`), even though 27.4% of test matches were draws. Their draw
+  *probabilities* are still informative.
+- Random Forest feature importance: `elo_diff` 0.225, `elo_home` 0.140,
+  `elo_away` 0.090, then shots difference 0.086.
+- Calibration (home-win probability): reasonably close in low bins
+  (predicted 0.154 vs actual 0.129; 0.315 vs 0.347) but over-confident in the
+  middle (0.503 predicted vs 0.415 actual).
+
+## Sample predictions (ratings as of 27 Dec 2026)
+```
+$ python predict.py "Arsenal" "Chelsea"
+  Arsenal win : 71.3%   Draw: 17.6%   Chelsea win: 11.1%
+  Elo: Arsenal 1808.9 vs Chelsea 1583.1
+  Expected goals (simple Poisson): 2.20 - 1.20
+  Most likely scorelines: 2-1 (9.7%), 1-1 (8.8%), 2-0 (8.1%)
+
+$ python predict.py "Man City" "Liverpool"
+  Man City win: 59.2%   Draw: 22.9%   Liverpool win: 17.9%
+```
+
+## How to run
+```bash
+pip install -r requirements.txt
+python train_predictor.py        # fetch data, engineer features, train, evaluate,
+                                 # save model.pkl + metrics.json + dashboard
+python predict.py "Arsenal" "Chelsea"
+```
+Team names follow football-data.co.uk (e.g. `Man City`, `Man United`,
+`Tottenham`, `Nott'm Forest`). Open `predictor_dashboard.html` in a browser
+for the interactive fixture picker (uses embedded ratings + logistic
+coefficients, clearly labelled as an approximation), model comparison,
+feature importance and all 380 test-season predictions.
+
+## Files
+- `train_predictor.py` — reproducible pipeline (fetch → features → train → evaluate → dashboard)
+- `predict.py` — CLI predictor with Poisson scoreline estimate
+- `model.pkl` — trained model + current team Elo/form state
+- `metrics.json` — sources, split, all metrics, confusion matrices, calibration
+- `matches_clean.csv` — 3,200 cleaned matches
+- `features_sample.csv`, `test_predictions.csv` — feature/prediction samples
+- `predictor_dashboard.html` — standalone dashboard (no dependencies)
+
+## Limitations
+No line-ups, injuries, suspensions, transfers, manager changes or xG data.
+Promoted teams start from league-average form defaults. Elo parameters are
+hand-chosen, not tuned. One test season (380 matches) means metrics have
+meaningful uncertainty.
+
+## Next steps
+Add xG-based features (e.g. Understat/FBref), tune Elo K/home advantage by
+backtesting, try Dixon-Coles Poisson regression, add squad availability data,
+and extend to other leagues (La Liga, Bundesliga) for more training data.
+
+## LinkedIn blurb (honest, ready to post)
+> Built my second football data project ⚽🤖 — a Premier League match outcome
+> predictor in Python. Trained Logistic Regression, Random Forest and Gradient
+> Boosting on 2,280 matches (2019–2025) using pre-match Elo ratings and
+> rolling form, then tested on the full 2025-26 season: 47–48% accuracy vs
+> 42.6% for always predicting a home win. Most interesting finding: a simple
+> Elo-only baseline beat the bigger models on log loss, and draws remain the
+> hardest outcome to predict. Full code, metrics and dashboard in the repo.
+> #FootballAnalytics #MachineLearning #Python #DataScience #PremierLeague

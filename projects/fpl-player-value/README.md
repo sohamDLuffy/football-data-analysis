@@ -1,0 +1,142 @@
+# ⚽ FPL Player Value & Expected-Goal Involvement Analysis
+
+**Portfolio Project #1 — Football Data Analysis**
+By **Soham Dhuri** · Python · Official FPL API · Interactive HTML dashboard
+
+## The question
+
+Which Premier League players offer the best Fantasy Premier League (FPL) value
+for money, and whose underlying expected-goal involvement (xGI) suggests their
+returns are sustainable — including low-ownership "differential" picks that
+most managers are missing?
+
+## Data source
+
+- **Official Fantasy Premier League API** (public, no key required):
+  `https://fantasy.premierleague.com/api/bootstrap-static/`
+- **Snapshot fetched:** 27 Dec 2026, 14:38 IST
+- **Season context from the data itself:** Gameweek 17 current, Gameweek 18
+  next, Gameweek 16 last finished · 11,486,794 managers in the game
+- **Coverage:** 689 players across 20 clubs; **293 players** meet the
+  450+ minutes threshold used for all leaderboards (≈5 full matches, so
+  small samples don't distort rankings). Median price among those 293: £5.2m.
+
+> Prices, ownership and form change daily — re-running the script refreshes
+> every number, CSV and the dashboard from the live API.
+
+## Metrics defined
+
+| Metric | Definition | Why it matters |
+|---|---|---|
+| **Points per £m** | Total FPL points ÷ price in £m | Headline value: return on every £1m of budget |
+| **xGI per 90** | (Expected goals + expected assists) per 90 minutes | Quality + volume of chances a player is involved in, minute-adjusted |
+| **Points per 90** | Total points per 90 minutes | Output rate regardless of minutes played |
+| **Form per £m** | FPL's recent-form metric ÷ price | Short-term value: who is hot *and* cheap right now |
+| **Differential** | Attacker (MID/FWD) owned by <10% of managers, ranked by xGI/90 | Underlying numbers the crowd hasn't priced in |
+| **Team xGC/90 proxy** | Minutes-weighted average expected goals conceded per 90 of a club's regular GK/DEF (450+ mins) | Defensive chance quality conceded (proxy — see Limitations) |
+
+## Key findings (27 Dec 2026 snapshot, GW17)
+
+1. **Best value in the game is a defender.** Brighton's **De Cuyper** (£5.8m)
+   returned **115 points = 19.83 points per £m** (1,394 mins, 2 goals, 7 assists,
+   xGI 7.81) — the highest value of any player with 450+ minutes. His teammate
+   goalkeeper **Verbruggen** (£5.0m, 97 pts, 19.40 pts/£m) is second, and
+   Hull City's **Tzolakis** (£4.7m, 88 pts, 18.72 pts/£m) third. Four of the
+   top five value players are goalkeepers or defenders — clean-sheet points
+   at low prices beat premium attackers on pure value.
+2. **Haaland is elite output, poor "value" — and that's fine.** **Haaland**
+   (Man City, £15.9m) leads total points (**126**, 16 goals, xG 13.43) and his
+   **0.871 xGI/90** is third-best among attackers, but at 7.92 pts/£m he ranks
+   only **160th of 293** eligible players on value. The analysis makes the
+   trade-off explicit: you pay for ceiling and captaincy, not efficiency.
+   Price and points correlate only moderately across eligible players
+   (r = 0.40) — expensive does not automatically mean productive.
+3. **xGI/90 leaders need a minutes caveat.** **Mateta** (Crystal Palace, £6.3m)
+   tops xGI/90 at **0.917** and **Hinshelwood** (Brighton, £5.8m) is second at
+   **0.902** — but on just 489 and 505 minutes respectively, barely above the
+   450-minute floor. Haaland's 0.871 over 1,519 minutes is the most reliable
+   elite rate. Always read rate stats with the sample size.
+4. **The differential list is where the edge is.** Mateta (2.2% owned),
+   Hinshelwood (0.6%), **Foden** (Man City, £6.7m, 0.791 xGI/90, 1.4% owned)
+   and **Saka** (Arsenal, £9.4m, 0.729 xGI/90, 4.5% owned) all post elite
+   underlying numbers at low ownership — mostly because limited minutes have
+   kept managers away. If their minutes rise, their prices will follow.
+5. **Form value favours budget defenders.** Sunderland's **O'Nien** (£3.9m,
+   form 5.5, 1.41 form/£m) and **Hume** (£4.2m, form 5.8, 1.38 form/£m) top
+   the form-value table; the best attacking form value is **Barnes**
+   (Newcastle, £6.6m, 100 pts, form 8.2).
+6. **Brighton are the story of the snapshot.** Brighton players fill the top
+   of the points, value and form tables, the club's summed squad xG (**35.23**)
+   is the league's highest, and their best clean-sheet count is **12**.
+   Man City lead summed squad xGI (**58.05**), ahead of Brighton (55.18) and
+   Liverpool (53.95). By the defensive proxy, **Spurs (1.079 xGC/90)** and
+   **Arsenal (1.096)** concede the lowest-quality chances; Man Utd (1.902)
+   and Ipswich Town (1.969) concede the highest.
+
+## Deliverables
+
+| File | What it is |
+|---|---|
+| `dashboard.html` | Standalone interactive dashboard (single file, no dependencies): KPIs, position filters, value/form/differential tables, xGI/90 bars, price-vs-points scatter, team summary |
+| `fpl_player_value_analysis.py` | Reproducible Python pipeline (standard library only): fetch → clean → derive metrics → export CSVs/JSON → render dashboard |
+| `players_clean.csv` | 689 players × 28 columns: price, points, minutes, goals/assists, xG/xA/xGI, per-90s, value, form, ownership, status/news |
+| `team_summary.csv` | 20 clubs: summed squad xG/xGI, player goals/assists, defensive xGC/90 proxy, best clean sheets |
+| `summary.json` | Headline leaderboards + snapshot metadata used by the dashboard |
+
+## How to run
+
+```bash
+python3 fpl_player_value_analysis.py            # refresh everything from the live API
+python3 fpl_player_value_analysis.py --outdir . # or choose an output folder
+```
+
+No installs needed — Python 3.9+ standard library only. Then open
+`dashboard.html` in any browser.
+
+## Limitations (honest ones)
+
+- **xG/xA are model estimates**, not certainties; different providers model
+  chances differently. Treat xGI as a signal, not a guarantee.
+- **Team defence is a proxy.** The bootstrap endpoint has no team-level
+  xGA table, so xGC/90 is estimated from regular defenders' on-pitch xGC.
+  Summed squad xG similarly approximates team xG.
+- **Snapshot, not a forecast.** No fixture-difficulty, injury-return or
+  rotation modelling yet — a player's next five fixtures matter as much as
+  his last five. Status/news fields are in the CSV for manual checks.
+- **Rate stats near the 450-minute floor are noisy** (see finding 3).
+- FPL points reward fantasy-specific actions (bonus, clean sheets), so
+  "value" here is FPL value — a related but distinct question from real-world
+  player quality.
+
+## Next steps for this project
+
+1. Add fixture difficulty (next-5 FDR) from the fixtures endpoint and a
+   combined "buy score": value + xGI/90 + fixtures.
+2. Track snapshots weekly to measure price/ownership movement vs underlying
+   numbers (are differentials being bought before they haul?).
+3. Extend to a Power BI version of the dashboard for BI-tool portfolio proof.
+4. Apply the same pipeline to Indian football data (ISL) as public data allows.
+
+## Portfolio / LinkedIn blurb (ready to post)
+
+> ⚽ Built my first football data analysis project.
+>
+> Using Python and the official Fantasy Premier League API (689 players,
+> Gameweek 17 snapshot), I analysed which Premier League players offer the
+> best value for money and whose expected-goal involvement (xGI per 90)
+> suggests sustainable returns.
+>
+> Headline findings: the best value in the game is a £5.8m defender
+> (19.83 points per £m); Haaland leads total points but ranks 160th on pure
+> value; and several sub-5%-owned attackers are posting elite underlying
+> numbers most managers haven't noticed yet.
+>
+> The project includes a reproducible Python pipeline (fetch → clean →
+> metrics → CSVs), an interactive dashboard, and an honest write-up of
+> methodology and limitations. This is step one in my move toward a career
+> in football data analysis — feedback welcome!
+>
+> #FootballAnalytics #SportsData #Python #DataAnalysis #FPL #PremierLeague
+
+*Honest framing: this is a self-built portfolio project using public data —
+not professional club experience. The blurb says exactly that.*
