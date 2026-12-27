@@ -1,6 +1,19 @@
-# Player Similarity & Scouting Engine ⚽🔍
+<div align="center">
 
-**Portfolio project — Soham Dhuri**
+**SOHAM DHURI · FOOTBALL DATA ANALYSIS**
+
+# Player Similarity & Scouting Engine
+
+### Who plays like whom — and what archetypes exist in the Premier League?
+
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![PCA + KMeans](https://img.shields.io/badge/PCA%20+%20KMeans-0B1220?style=flat-square) ![data: Official FPL API](https://img.shields.io/badge/data-Official%20FPL%20API-0B1220?style=flat-square&labelColor=1E293B)
+
+[← Portfolio](../../) · [Dashboard](dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>
+
+---
+
 Who plays like whom? What player archetypes exist in the Premier League right
 now, and where are the cheaper lookalikes? This project builds per-90 player
 profiles from the official FPL API, clusters them into archetypes
@@ -191,6 +204,26 @@ CDN): similarity explorer for the top 80 players by points
 scatter for all 293 pooled players, archetype cards, k-selection table
 and the Haaland worked example.
 
+## Design & UX
+
+The [standalone dashboard](dashboard.html) follows the portfolio's dark
+premium language: deep-navy surface (`#0B1220`), slate cards (`#111C30`),
+off-white text with muted blue-grey secondary labels, and archetype colours
+used sparingly so clusters stay legible. Typography is the native system
+stack for instant offline rendering. Interactivity centres on exploration:
+an SVG PCA scatter, a radar explorer, and player selectors that recompute
+percentile profiles and nearest neighbours in the browser — one file, no CDN.
+
+```mermaid
+flowchart LR
+    A[FPL API snapshot] --> B[Per-90 features + percentiles]
+    B --> C[Winsorise + scale]
+    C --> D[PCA + KMeans archetypes]
+    C --> E[Cosine similarity, same position]
+    D --> F[dashboard.html + CLI]
+    E --> F
+```
+
 ## Run it
 
 ```bash
@@ -234,3 +267,11 @@ python -m unittest discover -s tests -v
   and opponent-adjust the defensive features.
 - Similarity with quality weighting / age curves for recruitment shortlists.
 - Track archetype migration and neighbour stability gameweek to gameweek.
+
+---
+
+<div align="center">
+
+Part of the **Soham Dhuri** portfolio · [All projects](../../) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>

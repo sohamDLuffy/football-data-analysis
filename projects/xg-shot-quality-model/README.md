@@ -1,6 +1,19 @@
-# xG Shot Quality Model ⚽🎯
+<div align="center">
 
-**Portfolio project — Soham Dhuri**
+**SOHAM DHURI · FOOTBALL DATA ANALYSIS**
+
+# xG Shot Quality Model
+
+### How likely is a shot to become a goal — from pre-shot context alone?
+
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-0B1220?style=flat-square&logo=scikitlearn&logoColor=white) ![XGBoost](https://img.shields.io/badge/XGBoost-0B1220?style=flat-square) ![data: StatsBomb Open Data](https://img.shields.io/badge/data-StatsBomb%20Open%20Data-0B1220?style=flat-square&labelColor=1E293B)
+
+[← Portfolio](../../) · [Dashboard](dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>
+
+---
+
 An expected-goals (xG) model that estimates the probability a shot becomes a
 goal from information available *before* the shot is struck: location
 geometry, body part, technique, assist context and freeze-frame defensive
@@ -171,6 +184,25 @@ filterable shot map of all attacking-half shots sized by OOF xG,
 calibration curve for the best model, model comparison table, and
 player/team goals-vs-xG tables.
 
+## Design & UX
+
+The [standalone dashboard](dashboard.html) uses the portfolio's dark premium
+language: deep-navy surface (`#0F172A`), slate cards (`#1E293B`), off-white
+text, and a single accent for goals versus non-goals on the shot map.
+Typography is the native system stack (`system-ui, -apple-system, "Segoe UI",
+Roboto`) so it renders instantly offline. Interactivity is built in, not
+bolted on: shot-map view toggles, calibration and model-comparison tables,
+and player/team goals-vs-xG views — all in one file, no CDN or server.
+
+```mermaid
+flowchart LR
+    A[StatsBomb events] --> B[Shot extraction + freeze frames]
+    B --> C[Geometry + context features]
+    C --> D[Grouped chronological split]
+    D --> E[5 models vs StatsBomb xG]
+    E --> F[metrics.json + dashboard.html]
+```
+
 ## How to run
 
 ```bash
@@ -209,3 +241,11 @@ Soham Dhuri — B.Tech Computer Engineering (2025), Thane, Maharashtra.
 Building toward a career in football data analysis; open to Data Analyst /
 Football Data Analyst roles in Mumbai / Thane / Navi Mumbai or remote
 (India). Data provided by StatsBomb.
+
+---
+
+<div align="center">
+
+Part of the **Soham Dhuri** portfolio · [All projects](../../) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>

@@ -1,6 +1,19 @@
-# Premier League Match Outcome Predictor ⚽🤖
+<div align="center">
 
-**Portfolio project 2 — Soham Dhuri**
+**SOHAM DHURI · FOOTBALL DATA ANALYSIS**
+
+# Premier League Match Outcome Predictor
+
+### Home / Draw / Away probabilities from pre-match form and Elo — honestly evaluated
+
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-0B1220?style=flat-square&logo=scikitlearn&logoColor=white) ![data: football-data.co.uk](https://img.shields.io/badge/data-football-data.co.uk-0B1220?style=flat-square&labelColor=1E293B)
+
+[← Portfolio](../../) · [Dashboard](predictor_dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>
+
+---
+
 Python + Machine Learning model that predicts Premier League match outcomes
 (Home win / Draw / Away win) as probabilities, using only information available
 before kick-off.
@@ -71,6 +84,25 @@ $ python predict.py "Man City" "Liverpool"
   Man City win: 59.2%   Draw: 22.9%   Liverpool win: 17.9%
 ```
 
+## Design & UX
+
+The [standalone dashboard](predictor_dashboard.html) uses the portfolio's
+dark premium language with a Premier League twist: deep-navy surface
+(`#0F1226`), indigo cards (`#1A1E3D`), and the league's purple-to-green
+gradient (`#37003C` → `#00FF85`) as the single accent. Typography is the
+native system stack for instant offline rendering. Interactivity is
+matchup-first: team selectors drive the Home/Draw/Away probability view,
+backed by model-comparison and calibration tables — one file, no server.
+
+```mermaid
+flowchart LR
+    A[3,200 PL matches] --> B[Elo + rolling form, pre-match only]
+    B --> C[Chronological train/test split]
+    C --> D[Logistic / RF / Gradient Boosting]
+    D --> E[Log loss vs baselines]
+    E --> F[predict.py + dashboard]
+```
+
 ## How to run
 ```bash
 pip install -r requirements.txt
@@ -115,3 +147,11 @@ and extend to other leagues (La Liga, Bundesliga) for more training data.
 > Elo-only baseline beat the bigger models on log loss, and draws remain the
 > hardest outcome to predict. Full code, metrics and dashboard in the repo.
 > #FootballAnalytics #MachineLearning #Python #DataScience #PremierLeague
+
+---
+
+<div align="center">
+
+Part of the **Soham Dhuri** portfolio · [All projects](../../) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>

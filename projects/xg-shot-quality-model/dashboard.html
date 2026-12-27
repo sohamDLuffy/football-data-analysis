@@ -1,27 +1,258 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>xG Shot Quality Model — Premier League 2015/16</title>
+<title>xG Shot Quality Model — Premier League 2015/16</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><meta name="color-scheme" content="dark">
 <style>
- body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
- header,main{max-width:1100px;margin:0 auto;padding:20px}
- h1{margin:.2em 0} h2{margin-top:36px;border-bottom:2px solid #1e293b;padding-bottom:6px}
- .sub{color:#94a3b8} .kpis{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
- .kpi{background:#1e293b;border-radius:10px;padding:14px 18px;min-width:150px}
- .kpi b{display:block;font-size:1.5em;color:#38bdf8} .kpi span{color:#94a3b8;font-size:.85em}
- table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.92em}
- th,td{padding:7px 10px;border-bottom:1px solid #1e293b;text-align:right}
- th:first-child,td:first-child{text-align:left} th{color:#94a3b8}
- tr.best td{background:#12324a;font-weight:600}
- button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;
-   padding:7px 14px;margin-right:8px;cursor:pointer} button.active{background:#0369a1}
- .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px} @media(max-width:800px){.grid{grid-template-columns:1fr}}
- footer{color:#64748b;font-size:.85em;padding:24px 20px;max-width:1100px;margin:0 auto}
- svg{background:#14532d;border-radius:10px;width:100%;height:auto}
- .cal{background:#1e293b} .note{color:#94a3b8;font-size:.9em}
-</style></head><body>
+/* ===== Soham Dhuri · Football Analytics — shared design tokens ===== */
+:root{
+ --bg:#070b14; --bg2:#0b1120; --surface:#101827; --surface2:#141f33; --surface3:#1a2742;
+ --ink:#f2f5fc; --mut:#aeb9d4; --faint:#8b97b8; --line:#263453; --line-soft:#1c2947;
+ --acc:#2ee59d; --acc2:#ffd23f; --acc-ink:#04140c;
+ --radius:18px; --radius-s:12px; --maxw:1180px;
+ --shadow:0 18px 44px rgba(0,0,0,.42),0 2px 10px rgba(0,0,0,.35);
+ --font-display:"Space Grotesk","Avenir Next","Segoe UI",system-ui,sans-serif;
+ --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Consolas,monospace;
+ --pad:20px; --row-pad:8px;
+ color-scheme:dark;
+}
+body[data-project="predictor"]{--acc:#9d8cff;--acc2:#22d3ee;--acc-ink:#120a33}
+body[data-project="xg"]{--acc:#ff8a4c;--acc2:#ffc24b;--acc-ink:#2a1200}
+body[data-project="similarity"]{--acc:#f5a623;--acc2:#38bdf8;--acc-ink:#241300}
+body[data-project="optimiser"]{--acc:#34d399;--acc2:#a3e635;--acc-ink:#04160d}
+body[data-density="compact"]{--pad:13px;--row-pad:4px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font-body);background:var(--bg);color:var(--ink);
+ line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* per-project motif backdrop */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(900px 480px at 85% -10%,color-mix(in srgb,var(--acc) 17%,transparent),transparent 62%),
+  radial-gradient(760px 460px at -10% 12%,color-mix(in srgb,var(--acc2) 11%,transparent),transparent 60%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 340px)}
+body[data-project="value"]::after,body[data-project="optimiser"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+ background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(255,255,255,.022) 118px 119px)}
+body[data-project="similarity"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+ background:repeating-radial-gradient(circle at 88% 6%,transparent 0 72px,rgba(255,255,255,.028) 72px 73px)}
+body[data-project="xg"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(520px 300px at 50% -60px,color-mix(in srgb,#ff5a3c 15%,transparent),transparent 65%)}
+body[data-project="predictor"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6;
+ background:linear-gradient(90deg,transparent 0 33.2%,rgba(255,255,255,.03) 33.2% 33.35%,transparent 33.35% 66.5%,rgba(255,255,255,.03) 66.5% 66.65%,transparent 66.65%)}
+::selection{background:var(--acc);color:var(--acc-ink)}
+a{color:var(--acc2);text-underline-offset:3px}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:14px;top:-60px;z-index:200;background:var(--acc);color:var(--acc-ink);
+ font-weight:700;padding:10px 16px;border-radius:10px;transition:top .18s}
+.skip:focus{top:12px;color:var(--acc-ink)}
+/* ===== sticky nav + toolbar ===== */
+.topbar{position:sticky;top:0;z-index:100;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ background:color-mix(in srgb,var(--bg) 84%,transparent);border-bottom:1px solid var(--line-soft)}
+.topbar::after{content:"";display:block;height:3px;
+ background:linear-gradient(90deg,var(--acc),var(--acc2) 55%,transparent)}
+.topnav{max-width:var(--maxw);margin:0 auto;padding:10px 18px 6px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-family:var(--font-display);font-weight:700;letter-spacing:.02em;color:var(--ink);text-decoration:none;
+ display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand .ball{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;
+ background:conic-gradient(from 20deg,var(--acc),var(--acc2),var(--acc));color:var(--acc-ink);flex:none}
+.brand small{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:500}
+.navlinks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:180px}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{color:var(--mut);text-decoration:none;font-size:13.5px;font-weight:600;padding:7px 11px;border-radius:99px;white-space:nowrap;transition:color .15s,background .15s}
+.navlinks a:hover{color:var(--ink);background:var(--surface2)}
+.searchbox{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+ border-radius:99px;padding:6px 14px;min-width:min(260px,100%)}
+.searchbox label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.searchbox input{background:none;border:0;color:var(--ink);font:inherit;font-size:14px;width:150px;padding:2px 0}
+.searchbox input::placeholder{color:var(--faint)}
+.searchbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.toolbar{max-width:var(--maxw);margin:0 auto;padding:4px 18px 10px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.toolbar .ctl{display:flex;align-items:center;gap:10px}
+.toolbar label{font-weight:600}
+.toolbar output{font-family:var(--font-mono);color:var(--acc);min-width:3.2em}
+input[type="range"]{-webkit-appearance:none;appearance:none;width:150px;height:6px;border-radius:99px;
+ background:linear-gradient(90deg,var(--acc),var(--acc2));cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+ background:var(--ink);border:3px solid var(--acc);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--acc)}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;background:none;color:var(--mut);font:inherit;font-size:12.5px;font-weight:600;
+ padding:4px 12px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+#dash-count{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--faint)}
+/* ===== layout / hero ===== */
+.wrap,main{max-width:var(--maxw);margin:0 auto;padding:34px 18px 72px}
+header{max-width:var(--maxw);margin:0 auto;padding:40px 18px 6px;background:none}
+body[data-project="predictor"] header,body[data-project="xg"] header{padding-top:44px}
+.eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;
+ color:var(--acc);margin:0 0 12px;display:flex;align-items:center;gap:12px}
+.eyebrow::after{content:"";height:1px;flex:0 0 64px;background:linear-gradient(90deg,var(--acc),transparent)}
+h1{font-family:var(--font-display);font-size:clamp(30px,4.6vw,50px);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px;max-width:20em}
+h2{font-family:var(--font-display);font-size:clamp(19px,2.4vw,24px);letter-spacing:-.01em;margin:0 0 6px;scroll-margin-top:118px}
+h3{font-family:var(--font-display);font-size:17px;margin:20px 0 8px}
+main>h2,main>section>h2{margin-top:44px;padding-top:22px;border-top:1px solid var(--line-soft)}
+.wrap>h2{margin-top:40px}
+.sub,header p{color:var(--mut);max-width:840px;line-height:1.65}
+.muted,.note{color:var(--mut)}
+.note{font-size:13.5px;margin:0 0 14px;line-height:1.6}
+footer{color:var(--faint);font-size:13px;margin:44px auto 0;line-height:1.65;max-width:var(--maxw);
+ padding:20px 18px 44px;border-top:1px solid var(--line-soft)}
+.wrap footer,main footer{padding-left:0;padding-right:0}
+code{font-family:var(--font-mono);background:var(--surface3);padding:1px 7px;border-radius:6px;font-size:.9em}
+/* reveal animation (JS adds .in; no-JS stays visible) */
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
+.reveal.in{opacity:1;transform:none}
+/* ===== KPI cards ===== */
+.kpis,.cards,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin:26px 0}
+.kpi,.cards .card,.stat{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--surface2),var(--surface));
+ border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px;transition:transform .18s,border-color .18s}
+.kpi::before,.cards .card::before,.stat::before{content:"";position:absolute;inset:0 0 auto;height:3px;
+ background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.kpi:hover,.cards .card:hover,.stat:hover{transform:translateY(-3px);border-color:var(--line)}
+.kpi b,.stat b,.card .v{display:block;font-family:var(--font-display);font-size:clamp(22px,2.6vw,30px);
+ line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
+.kpi span,.stat,.card .k{color:var(--mut);font-size:13px}
+.stat b{margin-bottom:2px}.card .k{text-transform:uppercase;letter-spacing:.07em;font-size:11.5px;margin-top:4px}
+/* ===== cards & grids ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:16px;margin-top:16px}
+.card{background:linear-gradient(165deg,var(--surface2),var(--surface) 55%);border:1px solid var(--line-soft);
+ border-radius:var(--radius);padding:var(--pad);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+main>.card{margin:18px 0}
+.card h2{font-size:20px}
+.explorer{display:grid;grid-template-columns:minmax(min(320px,100%),470px) 1fr;gap:26px;align-items:start}
+@media(max-width:860px){.explorer{grid-template-columns:1fr}}
+/* ===== controls ===== */
+select,button{font:inherit}
+select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;
+ padding:10px 14px;font-size:15px;max-width:100%;cursor:pointer}
+select:hover{border-color:var(--acc)}
+label{font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.filters button,.fbtn{background:var(--surface);color:var(--mut);border:1px solid var(--line);border-radius:99px;
+ padding:8px 18px;cursor:pointer;font-weight:700;font-size:14px;transition:all .15s}
+.filters button:hover,.fbtn:hover{color:var(--ink);border-color:var(--acc);transform:translateY(-1px)}
+.filters button.on,.fbtn.active{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--acc-ink);border-color:transparent}
+.btn-predict,main .card>button{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--acc-ink);
+ border:0;border-radius:12px;padding:11px 26px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn-predict:hover,main .card>button:hover{transform:translateY(-2px);box-shadow:0 10px 24px color-mix(in srgb,var(--acc) 35%,transparent)}
+.fixture-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fixture-row .vs{font-family:var(--font-display);font-weight:700;color:var(--faint)}
+.big{font-family:var(--font-display);font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.3}
+#out{background:var(--surface);border:1px solid var(--line-soft);border-left:4px solid var(--acc);
+ border-radius:var(--radius-s);padding:16px 18px;margin-top:16px;min-height:56px}
+/* ===== tables ===== */
+.table-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--radius-s);
+ background:color-mix(in srgb,var(--surface) 72%,transparent);scrollbar-width:thin}
+.card .table-wrap{border:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:var(--row-pad) 10px;border-bottom:1px solid var(--line-soft);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--surface2);color:var(--mut);font-size:11.5px;font-weight:700;
+ text-transform:uppercase;letter-spacing:.07em;z-index:2}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+tr.best td{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:700}
+tr.chosen td{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:700}
+tr.bench{opacity:.72}
+td.num,th.num{text-align:right}
+th .sort-btn{background:none;border:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;
+ cursor:pointer;padding:0;display:inline-flex;gap:4px;align-items:center}
+th .sort-btn::after{content:"↕";opacity:.45;font-size:10px}
+th[aria-sort="ascending"] .sort-btn::after{content:"↑";opacity:1;color:var(--acc)}
+th[aria-sort="descending"] .sort-btn::after{content:"↓";opacity:1;color:var(--acc)}
+tr.row-hidden,.card-hidden{display:none!important}
+tr.row-hit td{background:color-mix(in srgb,var(--acc2) 13%,transparent)}
+.pos{font-size:10.5px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:99px;
+ background:var(--surface3);color:#d7e3ff;vertical-align:1px}
+small{color:var(--mut)}
+/* ===== bars / charts ===== */
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.bar .nm{width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.bar .tr{flex:1;background:var(--bg2);border:1px solid var(--line-soft);border-radius:99px;height:14px;overflow:hidden}
+.bar .fl{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));
+ transition:width .6s cubic-bezier(.22,1,.36,1)}
+.row{display:flex;gap:12px;align-items:center;margin:7px 0;font-size:14px}
+.row .lab{width:min(210px,42vw);font-size:13px;color:var(--mut)}
+.row .bar{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));
+ min-width:3px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+svg{max-width:100%;height:auto}
+svg circle{transition:opacity .15s}
+svg circle:hover{stroke:var(--ink);stroke-width:1.6}
+.scatter,#radar,#calib,.cal{background:linear-gradient(165deg,var(--surface2),var(--surface));
+ border:1px solid var(--line-soft);border-radius:var(--radius);width:100%}
+#pitch{background:linear-gradient(180deg,#14532d,#0d3b21 55%,#0a2f1a);border:1px solid #1f6b3f;
+ border-radius:var(--radius);width:100%;box-shadow:var(--shadow)}
+.axis{stroke:#3d4f78;stroke-dasharray:4 4}
+.axis-label{fill:var(--mut);font-size:13px;text-anchor:middle}
+.point-label{fill:var(--ink);font-size:11.5px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:12px 0;font-size:13.5px;color:var(--mut)}
+.legend-item{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend-item[role="button"]{cursor:pointer;padding:4px 10px;border-radius:99px;border:1px solid transparent;transition:all .15s}
+.legend-item[role="button"]:hover{border-color:var(--line);color:var(--ink)}
+.legend-item[aria-pressed="false"]{opacity:.38}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
+.dot-goal{background:#facc15}.dot-nongoal{background:#e2e8f0;opacity:.55}
+#dash-tip{position:fixed;z-index:300;pointer-events:none;background:#0d1526;color:var(--ink);
+ border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;
+ box-shadow:var(--shadow);opacity:0;transition:opacity .12s;max-width:min(320px,90vw)}
+#dash-tip.show{opacity:1}
+/* ===== pitch / formation (optimiser) ===== */
+.pitch{position:relative;overflow:hidden;border-radius:var(--radius);padding:26px 10px;margin:14px 0 8px;
+ background:repeating-linear-gradient(180deg,#177245 0 64px,#14663d 64px 128px);
+ border:2px solid rgba(255,255,255,.75);box-shadow:var(--shadow)}
+.pitch::before{content:"";position:absolute;left:10px;right:10px;top:50%;border-top:2px solid rgba(255,255,255,.55)}
+.pitch::after{content:"";position:absolute;left:50%;top:50%;width:150px;height:150px;border:2px solid rgba(255,255,255,.45);
+ border-radius:50%;transform:translate(-50%,-50%)}
+.pitch .row{display:flex;justify-content:space-evenly;gap:8px;flex-wrap:wrap;margin:16px 0;position:relative;z-index:1}
+.player{background:rgba(7,13,24,.92);border:1px solid rgba(255,255,255,.28);border-radius:14px;
+ padding:9px 13px;text-align:center;min-width:min(118px,42vw);transition:transform .16s,border-color .16s,box-shadow .16s}
+.player:hover{transform:translateY(-3px) scale(1.03);border-color:var(--acc2)}
+.player.player-hit{border-color:var(--acc2);box-shadow:0 0 0 2px var(--acc2),0 12px 26px rgba(0,0,0,.45)}
+.player .n{font-family:var(--font-display);font-weight:700;font-size:14.5px}
+.player .m{color:#c9d6f2;font-size:12px;font-variant-numeric:tabular-nums}
+.cap{color:#facc15;font-weight:800}
+/* ===== responsive ===== */
+@media(max-width:760px){
+ .topnav{gap:10px}.searchbox{flex:1}.searchbox input{width:100%}
+ .toolbar{gap:10px}#dash-count{margin-left:0;width:100%}
+ .wrap,main{padding:24px 14px 56px}header{padding:28px 14px 2px}
+ .bar .nm{width:92px}th,td{padding:var(--row-pad) 7px}
+ .fixture-row select{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .reveal{opacity:1;transform:none}
+}
+/* ===== print ===== */
+@media print{
+ :root{--bg:#fff;--bg2:#fff;--surface:#fff;--surface2:#f4f6fb;--surface3:#e8edf7;--ink:#101828;
+  --mut:#3d4a63;--faint:#55637c;--line:#c3cbdd;--line-soft:#d8dfea;color-scheme:light}
+ body{background:#fff;color:#101828}
+ body::before,body::after{display:none}
+ .topbar,.skip,#dash-tip{display:none!important}
+ .wrap,main,header{max-width:none;padding:12px 0}
+ .card,.kpi,.stat,.cards .card{box-shadow:none;break-inside:avoid}
+ .reveal{opacity:1;transform:none}
+ .table-wrap{overflow:visible}
+ thead th{position:static}
+ a{color:#101828;text-decoration:none}
+}
+</style></head><body data-project="xg" data-density="comfortable" data-redesign="2026-12-27"><a class="skip" href="#main">Skip to content</a>
+<div class="topbar"><nav class="topnav" aria-label="Dashboard sections">
+<a class="brand" href="#main"><span class="ball" aria-hidden="true">⚽</span><span>xG Shot Quality Model<small>Soham Dhuri · Football Analytics</small></span></a>
+<div class="navlinks"><a href="#shot-map">Shot map</a><a href="#calibration">Calibration</a><a href="#model-comparison">Models</a><a href="#players">Players</a><a href="#teams">Teams</a></div>
+<div class="searchbox"><label for="dash-search">Search</label><input id="dash-search" type="search" placeholder="Filter tables…" autocomplete="off"></div>
+</nav>
+<div class="toolbar">
+<span class="ctl"><label for="dash-slider">Non-goal shot opacity</label><input id="dash-slider" type="range" min="5" max="100" step="5" value="100" data-unit="%"><output id="dash-slider-out" for="dash-slider"></output></span>
+<span class="ctl"><span id="density-label">Density</span><span class="seg" role="group" aria-labelledby="density-label"><button type="button" data-density-btn="comfortable" aria-pressed="true">Comfortable</button><button type="button" data-density-btn="compact" aria-pressed="false">Compact</button></span></span>
+<span id="dash-count" aria-live="polite"></span>
+</div></div>
+
 <header>
- <h1>⚽ xG Shot Quality Model</h1>
+ <p class="eyebrow">Football Analytics · Expected Goals</p><h1>⚽ xG Shot Quality Model</h1>
  <p class="sub">Premier League 2015/2016 · 9,908 shots ·
  988 goals · StatsBomb Open Data (fetched 2026-12-27 15:20 IST) ·
  by Soham Dhuri</p>
@@ -39,39 +270,39 @@
  (5-fold, grouped by match) so no shot is scored by a model trained on its own match.
  StatsBomb xG is a benchmark only, never a feature.</p>
 </header>
-<main>
- <h2>Shot map — every shot, sized by xG</h2>
- <p><button class="fbtn active" data-f="all">All shots</button>
- <button class="fbtn" data-f="goals">Goals only</button>
- <button class="fbtn" data-f="nongoals">Non-goals</button></p>
- <svg id="pitch" viewBox="0 0 640 560" role="img" aria-label="Shot map"></svg>
+<main id="main">
+ <h2 id="shot-map">Shot map — every shot, sized by xG</h2>
+ <p><button type="button" class="fbtn active" data-f="all" aria-pressed="true">All shots</button>
+ <button type="button" class="fbtn" data-f="goals" aria-pressed="false">Goals only</button>
+ <button type="button" class="fbtn" data-f="nongoals" aria-pressed="false">Non-goals</button></p>
+ <div class="legend" aria-label="Shot map legend"><span class="legend-item"><span class="dot dot-goal"></span>Goal</span><span class="legend-item"><span class="dot dot-nongoal"></span>No goal</span><span class="legend-item">Dot size ∝ xG · hover a dot for the shooter</span></div><svg id="pitch" viewBox="0 0 640 560" role="img" aria-label="Shot map"></svg>
  <p class="note">Attacking half, goal at top (9,898 of
  9,908 shots; 10 own-half efforts omitted from the map).
  Dot size ∝ out-of-fold xG;
  <span style="color:#facc15">yellow = goal</span>, pale = no goal. Hover a dot for shooter.</p>
 
- <h2>Calibration — Random Forest, test set</h2>
- <div class="grid"><div><svg id="calib" class="cal" viewBox="0 0 480 420"></svg></div>
+ <h2 id="calibration">Calibration — Random Forest, test set</h2>
+ <div class="grid"><div><svg id="calib" class="cal" viewBox="0 0 480 420" role="img" aria-label="Calibration chart: mean predicted xG against observed goal rate"></svg></div>
  <div><p class="note">Shots grouped into 10 equal-count bins by predicted xG.
  Points on the diagonal = perfectly calibrated: when the model says 20%,
  about 20% of those shots become goals. ECE (expected calibration error)
  for Random Forest: <b>0.0132</b>. Mean predicted xG 0.104
  vs observed goal rate 0.110 on the test set.</p></div></div>
 
- <h2>Model comparison — chronological test set (2,079 shots)</h2>
+ <h2 id="model-comparison">Model comparison — chronological test set (2,079 shots)</h2>
  <table><thead><tr><th>Model</th><th>ROC-AUC</th><th>Log loss</th><th>Brier</th>
  <th>ECE</th><th>AUC (non-pen)</th><th>Log loss (non-pen)</th></tr></thead>
  <tbody><tr><td>Baseline (train goal rate)</td><td>0.5000</td><td>0.3467</td><td>0.0978</td><td>0.0158</td><td>0.5000</td><td>0.3310</td></tr><tr><td>Logistic Regression</td><td>0.7879</td><td>0.2893</td><td>0.0825</td><td>0.0133</td><td>0.7735</td><td>0.2817</td></tr><tr class="best"><td>Random Forest</td><td>0.7726</td><td>0.2881</td><td>0.0821</td><td>0.0132</td><td>0.7566</td><td>0.2883</td></tr><tr><td>Hist Gradient Boosting</td><td>0.7587</td><td>0.3116</td><td>0.0844</td><td>0.0349</td><td>0.7411</td><td>0.3127</td></tr><tr><td>XGBoost</td><td>0.7677</td><td>0.2911</td><td>0.0812</td><td>0.0239</td><td>0.7509</td><td>0.2920</td></tr><tr><td>StatsBomb xG (benchmark, not a feature)</td><td>0.7963</td><td>0.2789</td><td>0.0792</td><td>0.0167</td><td>0.7825</td><td>0.2755</td></tr></tbody></table>
  <p class="note">Lower log loss / Brier / ECE is better; higher AUC is better.
  Non-penalty columns exclude penalties, whose fixed location flatters every model.</p>
 
- <h2>Players — goals vs xG (min. 50 shots, out-of-fold xG)</h2>
+ <h2 id="players">Players — goals vs xG (min. 50 shots, out-of-fold xG)</h2>
  <h3>Over-performing their chances</h3><table><thead><tr><th>Player</th><th>Shots</th><th>Goals</th><th>xG (OOF)</th><th>Goals − xG</th><th>xG/shot</th><th>Conversion</th></tr></thead><tbody><tr><td>Sergio Leonel Agüero del Castillo</td><td>118</td><td>24</td><td>17.82</td><td>+6.18</td><td>0.15</td><td>20.3%</td></tr><tr><td>Anthony Martial</td><td>57</td><td>11</td><td>6.19</td><td>+4.81</td><td>0.11</td><td>19.3%</td></tr><tr><td>Riyad Mahrez</td><td>87</td><td>17</td><td>12.76</td><td>+4.24</td><td>0.15</td><td>19.5%</td></tr><tr><td>Dimitri Payet</td><td>69</td><td>9</td><td>5.06</td><td>+3.94</td><td>0.07</td><td>13.0%</td></tr><tr><td>Gylfi Þór Sigurðsson</td><td>89</td><td>11</td><td>7.22</td><td>+3.78</td><td>0.08</td><td>12.4%</td></tr><tr><td>Nathan Redmond</td><td>53</td><td>6</td><td>2.48</td><td>+3.52</td><td>0.05</td><td>11.3%</td></tr><tr><td>André Ayew Pelé</td><td>69</td><td>12</td><td>8.57</td><td>+3.43</td><td>0.12</td><td>17.4%</td></tr><tr><td>Harry Kane</td><td>158</td><td>25</td><td>21.71</td><td>+3.29</td><td>0.14</td><td>15.8%</td></tr><tr><td>Roberto Firmino Barbosa de Oliveira</td><td>65</td><td>10</td><td>6.73</td><td>+3.27</td><td>0.10</td><td>15.4%</td></tr><tr><td>Georginio Wijnaldum</td><td>54</td><td>11</td><td>7.90</td><td>+3.10</td><td>0.15</td><td>20.4%</td></tr></tbody></table>
  <h3>Under-performing their chances</h3><table><thead><tr><th>Player</th><th>Shots</th><th>Goals</th><th>xG (OOF)</th><th>Goals − xG</th><th>xG/shot</th><th>Conversion</th></tr></thead><tbody><tr><td>Aleksandar Mitrović</td><td>80</td><td>9</td><td>13.01</td><td>-4.01</td><td>0.16</td><td>11.2%</td></tr><tr><td>Wilfried Guemiand Bony</td><td>61</td><td>4</td><td>7.37</td><td>-3.37</td><td>0.12</td><td>6.6%</td></tr><tr><td>Memphis Depay</td><td>56</td><td>2</td><td>4.41</td><td>-2.41</td><td>0.08</td><td>3.6%</td></tr><tr><td>Jonjo Shelvey</td><td>57</td><td>1</td><td>3.34</td><td>-2.34</td><td>0.06</td><td>1.8%</td></tr><tr><td>Oscar dos Santos Emboaba Júnior</td><td>51</td><td>3</td><td>5.26</td><td>-2.26</td><td>0.10</td><td>5.9%</td></tr><tr><td>Sadio Mané</td><td>86</td><td>11</td><td>13.12</td><td>-2.12</td><td>0.15</td><td>12.8%</td></tr><tr><td>Aaron Ramsey</td><td>67</td><td>5</td><td>7.09</td><td>-2.09</td><td>0.11</td><td>7.5%</td></tr><tr><td>Jason Puncheon</td><td>53</td><td>2</td><td>3.79</td><td>-1.79</td><td>0.07</td><td>3.8%</td></tr><tr><td>Erik Lamela</td><td>59</td><td>5</td><td>6.72</td><td>-1.72</td><td>0.11</td><td>8.5%</td></tr><tr><td>Odion Jude Ighalo</td><td>111</td><td>15</td><td>16.68</td><td>-1.68</td><td>0.15</td><td>13.5%</td></tr></tbody></table>
  <p class="note">Goals − xG mixes finishing skill, goalkeeping faced and plain
  variance over one season — it is not a pure finishing-skill ranking.</p>
 
- <h2>Teams — goals vs xG (out-of-fold xG)</h2><table><thead><tr><th>Team</th><th>Shots</th><th>Goals</th><th>xG (OOF)</th><th>Goals − xG</th><th>xG/shot</th></tr></thead><tbody><tr><td>Manchester City</td><td>614</td><td>71</td><td>62.7</td><td>+8.32</td><td>0.10</td></tr><tr><td>West Ham United</td><td>559</td><td>64</td><td>58.3</td><td>+5.70</td><td>0.10</td></tr><tr><td>Manchester United</td><td>431</td><td>46</td><td>40.9</td><td>+5.11</td><td>0.09</td></tr><tr><td>Tottenham Hotspur</td><td>656</td><td>68</td><td>63.1</td><td>+4.89</td><td>0.10</td></tr><tr><td>Liverpool</td><td>635</td><td>62</td><td>57.5</td><td>+4.51</td><td>0.09</td></tr><tr><td>Everton</td><td>498</td><td>56</td><td>52.0</td><td>+3.99</td><td>0.10</td></tr><tr><td>Newcastle United</td><td>404</td><td>43</td><td>42.8</td><td>+0.24</td><td>0.11</td></tr><tr><td>Sunderland</td><td>451</td><td>44</td><td>44.3</td><td>-0.30</td><td>0.10</td></tr><tr><td>AFC Bournemouth</td><td>478</td><td>43</td><td>43.5</td><td>-0.52</td><td>0.09</td></tr><tr><td>Chelsea</td><td>535</td><td>55</td><td>56.5</td><td>-1.46</td><td>0.11</td></tr><tr><td>Southampton</td><td>527</td><td>57</td><td>58.5</td><td>-1.50</td><td>0.11</td></tr><tr><td>Swansea City</td><td>448</td><td>41</td><td>43.1</td><td>-2.08</td><td>0.10</td></tr><tr><td>Leicester City</td><td>525</td><td>67</td><td>69.3</td><td>-2.32</td><td>0.13</td></tr><tr><td>Norwich City</td><td>424</td><td>38</td><td>41.0</td><td>-3.00</td><td>0.10</td></tr><tr><td>Stoke City</td><td>425</td><td>40</td><td>44.2</td><td>-4.16</td><td>0.10</td></tr><tr><td>Aston Villa</td><td>392</td><td>25</td><td>30.2</td><td>-5.15</td><td>0.08</td></tr><tr><td>Arsenal</td><td>583</td><td>62</td><td>67.3</td><td>-5.32</td><td>0.12</td></tr><tr><td>Crystal Palace</td><td>477</td><td>38</td><td>46.0</td><td>-8.03</td><td>0.10</td></tr><tr><td>West Bromwich Albion</td><td>396</td><td>32</td><td>40.4</td><td>-8.43</td><td>0.10</td></tr><tr><td>Watford</td><td>450</td><td>36</td><td>45.4</td><td>-9.41</td><td>0.10</td></tr></tbody></table>
+ <h2 id="teams">Teams — goals vs xG (out-of-fold xG)</h2><table><thead><tr><th>Team</th><th>Shots</th><th>Goals</th><th>xG (OOF)</th><th>Goals − xG</th><th>xG/shot</th></tr></thead><tbody><tr><td>Manchester City</td><td>614</td><td>71</td><td>62.7</td><td>+8.32</td><td>0.10</td></tr><tr><td>West Ham United</td><td>559</td><td>64</td><td>58.3</td><td>+5.70</td><td>0.10</td></tr><tr><td>Manchester United</td><td>431</td><td>46</td><td>40.9</td><td>+5.11</td><td>0.09</td></tr><tr><td>Tottenham Hotspur</td><td>656</td><td>68</td><td>63.1</td><td>+4.89</td><td>0.10</td></tr><tr><td>Liverpool</td><td>635</td><td>62</td><td>57.5</td><td>+4.51</td><td>0.09</td></tr><tr><td>Everton</td><td>498</td><td>56</td><td>52.0</td><td>+3.99</td><td>0.10</td></tr><tr><td>Newcastle United</td><td>404</td><td>43</td><td>42.8</td><td>+0.24</td><td>0.11</td></tr><tr><td>Sunderland</td><td>451</td><td>44</td><td>44.3</td><td>-0.30</td><td>0.10</td></tr><tr><td>AFC Bournemouth</td><td>478</td><td>43</td><td>43.5</td><td>-0.52</td><td>0.09</td></tr><tr><td>Chelsea</td><td>535</td><td>55</td><td>56.5</td><td>-1.46</td><td>0.11</td></tr><tr><td>Southampton</td><td>527</td><td>57</td><td>58.5</td><td>-1.50</td><td>0.11</td></tr><tr><td>Swansea City</td><td>448</td><td>41</td><td>43.1</td><td>-2.08</td><td>0.10</td></tr><tr><td>Leicester City</td><td>525</td><td>67</td><td>69.3</td><td>-2.32</td><td>0.13</td></tr><tr><td>Norwich City</td><td>424</td><td>38</td><td>41.0</td><td>-3.00</td><td>0.10</td></tr><tr><td>Stoke City</td><td>425</td><td>40</td><td>44.2</td><td>-4.16</td><td>0.10</td></tr><tr><td>Aston Villa</td><td>392</td><td>25</td><td>30.2</td><td>-5.15</td><td>0.08</td></tr><tr><td>Arsenal</td><td>583</td><td>62</td><td>67.3</td><td>-5.32</td><td>0.12</td></tr><tr><td>Crystal Palace</td><td>477</td><td>38</td><td>46.0</td><td>-8.03</td><td>0.10</td></tr><tr><td>West Bromwich Albion</td><td>396</td><td>32</td><td>40.4</td><td>-8.43</td><td>0.10</td></tr><tr><td>Watford</td><td>450</td><td>36</td><td>45.4</td><td>-9.41</td><td>0.10</td></tr></tbody></table>
 </main>
 <footer>Data provided by StatsBomb (Open Data). Model, code and methodology:
  see README.md in this project folder. Portfolio project — not betting advice.</footer>
@@ -119,4 +350,174 @@ for(const d of CALIB){
       <title>pred ${d.mean_pred.toFixed(3)}, observed ${d.observed_rate.toFixed(3)}, n=${d.count}</title></circle>`;
 }
 cal.innerHTML=c;
-</script></body></html>
+</script>
+<script>
+/* Enhancement layer (added in redesign): search, sort, slider, tooltips,
+   density, reveal. Original data/logic scripts above are untouched. */
+(function(){
+"use strict";
+var project=document.body.getAttribute("data-project");
+var reduced=false;try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+/* wrap tables for horizontal scroll on small screens */
+function wrapTables(root){
+  (root||document).querySelectorAll("table").forEach(function(t){
+    if(t.parentElement&&t.parentElement.classList.contains("table-wrap"))return;
+    if(t.parentElement&&t.parentElement.style&&t.parentElement.style.overflow==="auto")return;
+    var w=document.createElement("div");w.className="table-wrap";
+    t.parentNode.insertBefore(w,t);w.appendChild(t);
+  });
+}
+/* sortable headers */
+function num(s){var m=String(s).replace(/[£,%+]/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null;}
+function makeSortable(root){
+  (root||document).querySelectorAll("table").forEach(function(t){
+    if(t.getAttribute("data-sortable"))return;t.setAttribute("data-sortable","1");
+    var head=t.querySelector("thead tr")||t.querySelector("tr");if(!head)return;
+    Array.prototype.forEach.call(head.children,function(th,i){
+      if(th.tagName!=="TH"||th.querySelector(".sort-btn"))return;
+      var b=document.createElement("button");b.type="button";b.className="sort-btn";
+      b.textContent=th.textContent.trim();b.title="Sort by "+b.textContent;
+      th.textContent="";th.appendChild(b);
+      b.addEventListener("click",function(){
+        var tbody=t.querySelector("tbody")||t;
+        var rows=Array.prototype.filter.call(tbody.querySelectorAll("tr"),function(r){return r!==head;});
+        var dir=th.getAttribute("aria-sort")==="ascending"?-1:1;
+        Array.prototype.forEach.call(head.children,function(o){o.removeAttribute("aria-sort");});
+        th.setAttribute("aria-sort",dir===1?"ascending":"descending");
+        rows.sort(function(a,c){
+          var x=a.children[i]?a.children[i].textContent.trim():"";
+          var y=c.children[i]?c.children[i].textContent.trim():"";
+          var nx=num(x),ny=num(y);
+          if(nx!==null&&ny!==null&&nx!==ny)return (nx-ny)*dir;
+          return x.localeCompare(y)*dir;
+        });
+        rows.forEach(function(r){tbody.appendChild(r);});
+      });
+    });
+  });
+}
+/* search: filters table rows + archetype cards */
+var search=document.getElementById("dash-search"),count=document.getElementById("dash-count");
+function applySearch(){
+  if(!search)return;var q=search.value.trim().toLowerCase();var shown=0,total=0;
+  document.querySelectorAll("tbody tr").forEach(function(r){
+    total++;var hit=!q||r.textContent.toLowerCase().indexOf(q)>-1;
+    r.classList.toggle("row-hidden",!hit);if(hit)shown++;
+  });
+  document.querySelectorAll(".grid .card").forEach(function(c){
+    if(c.querySelector("table")||c.querySelector("svg"))return;
+    c.classList.toggle("card-hidden",!!q&&c.textContent.toLowerCase().indexOf(q)===-1);
+  });
+  if(count){var msg=q?("Showing "+shown+" of "+total+" table rows"):"";if(count.textContent!==msg)count.textContent=msg;}
+}
+if(search)search.addEventListener("input",applySearch);
+/* aria-pressed sync for existing filter/tab buttons */
+function syncPressed(sel,onClass){
+  document.querySelectorAll(sel).forEach(function(b){
+    b.setAttribute("aria-pressed",b.classList.contains(onClass)?"true":"false");
+    b.addEventListener("click",function(){
+      setTimeout(function(){document.querySelectorAll(sel).forEach(function(o){
+        o.setAttribute("aria-pressed",o.classList.contains(onClass)?"true":"false");});},0);
+    });
+  });
+}
+syncPressed("#filters button","on");syncPressed(".fbtn","active");
+/* density toggle */
+document.querySelectorAll("[data-density-btn]").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.body.setAttribute("data-density",b.getAttribute("data-density-btn"));
+    document.querySelectorAll("[data-density-btn]").forEach(function(o){
+      o.setAttribute("aria-pressed",o===b?"true":"false");});
+  });
+});
+/* per-project slider */
+var slider=document.getElementById("dash-slider"),out=document.getElementById("dash-slider-out");
+function applySlider(){
+  if(!slider)return;var v=parseFloat(slider.value);
+  if(out){var ov=slider.getAttribute("data-unit")==="%"?v+"%":String(v);if(out.textContent!==ov)out.textContent=ov;}
+  if(project==="value"){
+    document.querySelectorAll("#t-value tbody tr, #t-value tr").forEach(function(r){
+      var cells=r.children;if(cells.length<4)return;
+      var n=num(cells[cells.length-1].textContent);
+      r.classList.toggle("row-hit",n!==null&&n>=v);
+    });
+  }else if(project==="predictor"){
+    document.querySelectorAll("#preds tr").forEach(function(r,i){
+      if(i===0||r.children.length<7)return;
+      var conf=Math.max(num(r.children[4].textContent)||0,num(r.children[5].textContent)||0,num(r.children[6].textContent)||0);
+      r.classList.toggle("row-hidden",conf*100<v);
+    });
+  }else if(project==="xg"){
+    document.querySelectorAll("#pitch circle").forEach(function(c){
+      var t=c.querySelector("title");
+      if(t&&/GOAL/.test(t.textContent))return;
+      c.style.opacity=String(v/100);
+    });
+  }else if(project==="similarity"){
+    document.querySelectorAll("svg.scatter circle").forEach(function(c){
+      if(!c.getAttribute("data-r"))c.setAttribute("data-r",c.getAttribute("r")||"4.2");
+      c.setAttribute("r",String(parseFloat(c.getAttribute("data-r"))*v/100));
+    });
+  }else if(project==="optimiser"){
+    document.querySelectorAll(".player").forEach(function(p){
+      var m=p.textContent.match(/([\d.]+)\s*xPts/);
+      p.classList.toggle("player-hit",!!m&&parseFloat(m[1])>=v);
+    });
+  }
+}
+if(slider){slider.addEventListener("input",applySlider);}
+/* similarity legend: click to isolate an archetype on the PCA map */
+document.querySelectorAll(".legend-item .dot").forEach(function(dot){
+  var item=dot.parentElement;if(!item||project!=="similarity")return;
+  var colour=(dot.getAttribute("style")||"").match(/#[0-9a-fA-F]{6}/);
+  if(!colour)return;colour=colour[0].toLowerCase();
+  item.setAttribute("role","button");item.setAttribute("tabindex","0");
+  item.setAttribute("aria-pressed","true");item.title="Toggle this archetype on the map";
+  function toggle(){
+    var on=item.getAttribute("aria-pressed")!=="true";
+    item.setAttribute("aria-pressed",on?"true":"false");
+    document.querySelectorAll("svg.scatter circle").forEach(function(c){
+      if((c.getAttribute("fill")||"").toLowerCase()===colour)
+        c.style.opacity=on?"":"0.07";
+    });
+  }
+  item.addEventListener("click",toggle);
+  item.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
+});
+/* custom tooltip for chart points (uses existing <title> text) */
+var tip=document.createElement("div");tip.id="dash-tip";tip.setAttribute("role","status");
+document.body.appendChild(tip);
+document.addEventListener("mouseover",function(e){
+  var c=e.target.closest?e.target.closest("svg circle"):null;
+  var t=c?c.querySelector("title"):null;
+  if(t){tip.textContent=t.textContent;tip.classList.add("show");}
+  else tip.classList.remove("show");
+});
+document.addEventListener("mousemove",function(e){
+  if(!tip.classList.contains("show"))return;
+  var x=Math.min(e.clientX+14,window.innerWidth-330),y=e.clientY+16;
+  tip.style.left=Math.max(8,x)+"px";tip.style.top=y+"px";
+});
+/* reveal on scroll */
+var targets=document.querySelectorAll(".card,.kpi,.stat,.cards .card,main>h2,.wrap>h2,.pitch");
+if(reduced||!("IntersectionObserver" in window)){
+  targets.forEach(function(el){el.classList.add("in");});
+}else{
+  targets.forEach(function(el){el.classList.add("reveal");});
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}});
+  },{threshold:0.06});
+  targets.forEach(function(el){io.observe(el);});
+}
+/* keep enhancements applied when original scripts re-render tables */
+var busy=false;
+function refresh(){if(busy)return;busy=true;
+  wrapTables();makeSortable();applySearch();
+  applySlider();
+  busy=false;}
+refresh();applySlider();
+var mo=new MutationObserver(function(){mo.disconnect();refresh();mo.observe(document.body,{childList:true,subtree:true});});
+mo.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body></html>

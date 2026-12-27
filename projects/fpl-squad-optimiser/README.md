@@ -1,4 +1,18 @@
-# FPL Squad Optimiser — Integer Programming
+<div align="center">
+
+**SOHAM DHURI · FOOTBALL DATA ANALYSIS**
+
+# FPL Squad Optimiser
+
+### The provably optimal £100m FPL squad, solved with integer programming
+
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![PuLP / CBC](https://img.shields.io/badge/PuLP%20/%20CBC-0B1220?style=flat-square) ![data: Official FPL API](https://img.shields.io/badge/data-Official%20FPL%20API-0B1220?style=flat-square&labelColor=1E293B)
+
+[← Portfolio](../../) · [Dashboard](dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>
+
+---
 
 Picks a provably optimal 15-man Fantasy Premier League squad for a
 transparent expected-points (xPts) model, using integer linear programming
@@ -153,6 +167,28 @@ cannibalise the XI. Bench order in the output is reserve GK first, then
 outfield bench by descending xPts. CBC solves this to proven optimality
 in seconds (358-player pool → ~1,074 binary variables).
 
+## Design & UX
+
+The [standalone dashboard](dashboard.html) presents the optimal XI on a pitch
+view in the portfolio's dark premium language: deep-navy surface (`#0F172A`),
+slate cards (`#1E293B`), a restrained green pitch gradient, and off-white
+text. Typography is the native system stack (`-apple-system, "Segoe UI",
+Roboto`) for instant offline rendering. The layout leads with the decision —
+formation, captain, budget — then the evidence: ILP-versus-greedy comparison,
+sensitivity scenarios and constraint validation, in one file with inline
+CSS/SVG and no server.
+
+```mermaid
+flowchart LR
+    A[FPL API + fixtures] --> B[Expected-points model]
+    B --> C[Integer program — PuLP/CBC]
+    C --> D[Optimal 15 + captain]
+    B --> E[Greedy baseline]
+    D --> F[Comparison + sensitivity]
+    E --> F
+    F --> G[dashboard.html]
+```
+
 ## Run it
 
 ```bash
@@ -192,3 +228,11 @@ is Python standard library.
 - Optimality is **with respect to this xPts model only** — CBC proves no
   legal squad scores higher *under the model*, not that this squad will
   outscore alternatives in reality.
+
+---
+
+<div align="center">
+
+Part of the **Soham Dhuri** portfolio · [All projects](../../) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>

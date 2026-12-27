@@ -1,6 +1,19 @@
-# ⚽ FPL Player Value & Expected-Goal Involvement Analysis
+<div align="center">
 
-**Portfolio Project #1 — Football Data Analysis**
+**SOHAM DHURI · FOOTBALL DATA ANALYSIS**
+
+# FPL Player Value & Expected-Goal Involvement Analysis
+
+### Best value for money, and whose underlying xGI says the returns are real
+
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![data: Official FPL API](https://img.shields.io/badge/data-Official%20FPL%20API-0B1220?style=flat-square&labelColor=1E293B) ![Zero dependencies](https://img.shields.io/badge/Zero%20dependencies-0B1220?style=flat-square)
+
+[← Portfolio](../../) · [Dashboard](dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>
+
+---
+
 By **Soham Dhuri** · Python · Official FPL API · Interactive HTML dashboard
 
 ## The question
@@ -83,6 +96,25 @@ most managers are missing?
 | `team_summary.csv` | 20 clubs: summed squad xG/xGI, player goals/assists, defensive xGC/90 proxy, best clean sheets |
 | `summary.json` | Headline leaderboards + snapshot metadata used by the dashboard |
 
+## Design & UX
+
+The [standalone dashboard](dashboard.html) sets the portfolio's dark premium
+language: deep-navy surface (`#0B1020`), indigo-slate cards (`#141B33`),
+off-white text (`#EEF1FF`) with muted blue-grey (`#9AA6CC`) secondary labels,
+emerald (`#37E08B`) as the primary accent and gold (`#FFD23F`) reserved for
+standouts. Typography is the native system stack, so it renders instantly
+offline. Interactivity supports the scouting workflow: KPI cards, position
+filters, value/form/differential tables, xGI-per-90 bars and a
+price-versus-points scatter — one file, no dependencies.
+
+```mermaid
+flowchart LR
+    A[FPL API snapshot] --> B[Clean + 450-min threshold]
+    B --> C[Value + xGI/90 metrics]
+    C --> D[Leaderboards + differentials]
+    D --> E[CSVs + dashboard.html]
+```
+
 ## How to run
 
 ```bash
@@ -141,3 +173,11 @@ No installs needed — Python 3.9+ standard library only. Then open
 
 *Honest framing: this is a self-built portfolio project using public data —
 not professional club experience. The blurb says exactly that.*
+
+---
+
+<div align="center">
+
+Part of the **Soham Dhuri** portfolio · [All projects](../../) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>

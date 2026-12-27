@@ -1,28 +1,257 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Player Similarity &amp; Scouting Engine — Soham Dhuri</title>
+<title>Player Similarity &amp; Scouting Engine — Soham Dhuri</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><meta name="color-scheme" content="dark">
 <style>
- body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#e5edf7;
-      margin:0;padding:28px;line-height:1.55}
- main{max-width:1080px;margin:auto} h1{margin-bottom:4px} h2{margin-top:36px}
- .muted{color:#94a3b8} .card{background:#111c30;border:1px solid #1e2c47;border-radius:14px;padding:16px 20px}
- .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
- .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:20px 0}
- .stat{background:#111c30;border:1px solid #1e2c47;border-radius:12px;padding:14px}
- .stat b{font-size:1.5rem;display:block} .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}
- .legend-item{margin-right:16px;white-space:nowrap} .scatter{width:100%;height:auto;background:#0e1830;border-radius:14px}
- .axis{stroke:#334155;stroke-dasharray:4 4} .axis-label{fill:#94a3b8;font-size:13px;text-anchor:middle}
- .point-label{fill:#e5edf7;font-size:11.5px;font-weight:600}
- table{border-collapse:collapse;width:100%;margin:12px 0} th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #1e2c47}
- tr.chosen td{background:#1d2f52;font-weight:700}
- select{background:#111c30;color:#e5edf7;border:1px solid #334155;border-radius:8px;padding:8px;font-size:1rem}
- .explorer{display:grid;grid-template-columns:minmax(300px,460px) 1fr;gap:24px;align-items:start}
- @media(max-width:820px){.explorer{grid-template-columns:1fr}}
- footer{color:#94a3b8;font-size:.92rem;margin-top:40px;border-top:1px solid #1e2c47;padding-top:16px}
- code{background:#1e2c47;padding:1px 6px;border-radius:5px}
-</style></head><body><main>
-<h1>Player Similarity &amp; Scouting Engine ⚽🔍</h1>
+/* ===== Soham Dhuri · Football Analytics — shared design tokens ===== */
+:root{
+ --bg:#070b14; --bg2:#0b1120; --surface:#101827; --surface2:#141f33; --surface3:#1a2742;
+ --ink:#f2f5fc; --mut:#aeb9d4; --faint:#8b97b8; --line:#263453; --line-soft:#1c2947;
+ --acc:#2ee59d; --acc2:#ffd23f; --acc-ink:#04140c;
+ --radius:18px; --radius-s:12px; --maxw:1180px;
+ --shadow:0 18px 44px rgba(0,0,0,.42),0 2px 10px rgba(0,0,0,.35);
+ --font-display:"Space Grotesk","Avenir Next","Segoe UI",system-ui,sans-serif;
+ --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Consolas,monospace;
+ --pad:20px; --row-pad:8px;
+ color-scheme:dark;
+}
+body[data-project="predictor"]{--acc:#9d8cff;--acc2:#22d3ee;--acc-ink:#120a33}
+body[data-project="xg"]{--acc:#ff8a4c;--acc2:#ffc24b;--acc-ink:#2a1200}
+body[data-project="similarity"]{--acc:#f5a623;--acc2:#38bdf8;--acc-ink:#241300}
+body[data-project="optimiser"]{--acc:#34d399;--acc2:#a3e635;--acc-ink:#04160d}
+body[data-density="compact"]{--pad:13px;--row-pad:4px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font-body);background:var(--bg);color:var(--ink);
+ line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* per-project motif backdrop */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(900px 480px at 85% -10%,color-mix(in srgb,var(--acc) 17%,transparent),transparent 62%),
+  radial-gradient(760px 460px at -10% 12%,color-mix(in srgb,var(--acc2) 11%,transparent),transparent 60%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 340px)}
+body[data-project="value"]::after,body[data-project="optimiser"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+ background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(255,255,255,.022) 118px 119px)}
+body[data-project="similarity"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+ background:repeating-radial-gradient(circle at 88% 6%,transparent 0 72px,rgba(255,255,255,.028) 72px 73px)}
+body[data-project="xg"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(520px 300px at 50% -60px,color-mix(in srgb,#ff5a3c 15%,transparent),transparent 65%)}
+body[data-project="predictor"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6;
+ background:linear-gradient(90deg,transparent 0 33.2%,rgba(255,255,255,.03) 33.2% 33.35%,transparent 33.35% 66.5%,rgba(255,255,255,.03) 66.5% 66.65%,transparent 66.65%)}
+::selection{background:var(--acc);color:var(--acc-ink)}
+a{color:var(--acc2);text-underline-offset:3px}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:14px;top:-60px;z-index:200;background:var(--acc);color:var(--acc-ink);
+ font-weight:700;padding:10px 16px;border-radius:10px;transition:top .18s}
+.skip:focus{top:12px;color:var(--acc-ink)}
+/* ===== sticky nav + toolbar ===== */
+.topbar{position:sticky;top:0;z-index:100;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ background:color-mix(in srgb,var(--bg) 84%,transparent);border-bottom:1px solid var(--line-soft)}
+.topbar::after{content:"";display:block;height:3px;
+ background:linear-gradient(90deg,var(--acc),var(--acc2) 55%,transparent)}
+.topnav{max-width:var(--maxw);margin:0 auto;padding:10px 18px 6px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-family:var(--font-display);font-weight:700;letter-spacing:.02em;color:var(--ink);text-decoration:none;
+ display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand .ball{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;
+ background:conic-gradient(from 20deg,var(--acc),var(--acc2),var(--acc));color:var(--acc-ink);flex:none}
+.brand small{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:500}
+.navlinks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:180px}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{color:var(--mut);text-decoration:none;font-size:13.5px;font-weight:600;padding:7px 11px;border-radius:99px;white-space:nowrap;transition:color .15s,background .15s}
+.navlinks a:hover{color:var(--ink);background:var(--surface2)}
+.searchbox{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+ border-radius:99px;padding:6px 14px;min-width:min(260px,100%)}
+.searchbox label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.searchbox input{background:none;border:0;color:var(--ink);font:inherit;font-size:14px;width:150px;padding:2px 0}
+.searchbox input::placeholder{color:var(--faint)}
+.searchbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.toolbar{max-width:var(--maxw);margin:0 auto;padding:4px 18px 10px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.toolbar .ctl{display:flex;align-items:center;gap:10px}
+.toolbar label{font-weight:600}
+.toolbar output{font-family:var(--font-mono);color:var(--acc);min-width:3.2em}
+input[type="range"]{-webkit-appearance:none;appearance:none;width:150px;height:6px;border-radius:99px;
+ background:linear-gradient(90deg,var(--acc),var(--acc2));cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+ background:var(--ink);border:3px solid var(--acc);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--acc)}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;background:none;color:var(--mut);font:inherit;font-size:12.5px;font-weight:600;
+ padding:4px 12px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+#dash-count{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--faint)}
+/* ===== layout / hero ===== */
+.wrap,main{max-width:var(--maxw);margin:0 auto;padding:34px 18px 72px}
+header{max-width:var(--maxw);margin:0 auto;padding:40px 18px 6px;background:none}
+body[data-project="predictor"] header,body[data-project="xg"] header{padding-top:44px}
+.eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;
+ color:var(--acc);margin:0 0 12px;display:flex;align-items:center;gap:12px}
+.eyebrow::after{content:"";height:1px;flex:0 0 64px;background:linear-gradient(90deg,var(--acc),transparent)}
+h1{font-family:var(--font-display);font-size:clamp(30px,4.6vw,50px);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px;max-width:20em}
+h2{font-family:var(--font-display);font-size:clamp(19px,2.4vw,24px);letter-spacing:-.01em;margin:0 0 6px;scroll-margin-top:118px}
+h3{font-family:var(--font-display);font-size:17px;margin:20px 0 8px}
+main>h2,main>section>h2{margin-top:44px;padding-top:22px;border-top:1px solid var(--line-soft)}
+.wrap>h2{margin-top:40px}
+.sub,header p{color:var(--mut);max-width:840px;line-height:1.65}
+.muted,.note{color:var(--mut)}
+.note{font-size:13.5px;margin:0 0 14px;line-height:1.6}
+footer{color:var(--faint);font-size:13px;margin:44px auto 0;line-height:1.65;max-width:var(--maxw);
+ padding:20px 18px 44px;border-top:1px solid var(--line-soft)}
+.wrap footer,main footer{padding-left:0;padding-right:0}
+code{font-family:var(--font-mono);background:var(--surface3);padding:1px 7px;border-radius:6px;font-size:.9em}
+/* reveal animation (JS adds .in; no-JS stays visible) */
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
+.reveal.in{opacity:1;transform:none}
+/* ===== KPI cards ===== */
+.kpis,.cards,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin:26px 0}
+.kpi,.cards .card,.stat{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--surface2),var(--surface));
+ border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px;transition:transform .18s,border-color .18s}
+.kpi::before,.cards .card::before,.stat::before{content:"";position:absolute;inset:0 0 auto;height:3px;
+ background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.kpi:hover,.cards .card:hover,.stat:hover{transform:translateY(-3px);border-color:var(--line)}
+.kpi b,.stat b,.card .v{display:block;font-family:var(--font-display);font-size:clamp(22px,2.6vw,30px);
+ line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
+.kpi span,.stat,.card .k{color:var(--mut);font-size:13px}
+.stat b{margin-bottom:2px}.card .k{text-transform:uppercase;letter-spacing:.07em;font-size:11.5px;margin-top:4px}
+/* ===== cards & grids ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:16px;margin-top:16px}
+.card{background:linear-gradient(165deg,var(--surface2),var(--surface) 55%);border:1px solid var(--line-soft);
+ border-radius:var(--radius);padding:var(--pad);box-shadow:0 10px 30px rgba(0,0,0,.28)}
+main>.card{margin:18px 0}
+.card h2{font-size:20px}
+.explorer{display:grid;grid-template-columns:minmax(min(320px,100%),470px) 1fr;gap:26px;align-items:start}
+@media(max-width:860px){.explorer{grid-template-columns:1fr}}
+/* ===== controls ===== */
+select,button{font:inherit}
+select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;
+ padding:10px 14px;font-size:15px;max-width:100%;cursor:pointer}
+select:hover{border-color:var(--acc)}
+label{font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.filters button,.fbtn{background:var(--surface);color:var(--mut);border:1px solid var(--line);border-radius:99px;
+ padding:8px 18px;cursor:pointer;font-weight:700;font-size:14px;transition:all .15s}
+.filters button:hover,.fbtn:hover{color:var(--ink);border-color:var(--acc);transform:translateY(-1px)}
+.filters button.on,.fbtn.active{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--acc-ink);border-color:transparent}
+.btn-predict,main .card>button{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--acc-ink);
+ border:0;border-radius:12px;padding:11px 26px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn-predict:hover,main .card>button:hover{transform:translateY(-2px);box-shadow:0 10px 24px color-mix(in srgb,var(--acc) 35%,transparent)}
+.fixture-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fixture-row .vs{font-family:var(--font-display);font-weight:700;color:var(--faint)}
+.big{font-family:var(--font-display);font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.3}
+#out{background:var(--surface);border:1px solid var(--line-soft);border-left:4px solid var(--acc);
+ border-radius:var(--radius-s);padding:16px 18px;margin-top:16px;min-height:56px}
+/* ===== tables ===== */
+.table-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--radius-s);
+ background:color-mix(in srgb,var(--surface) 72%,transparent);scrollbar-width:thin}
+.card .table-wrap{border:0;background:none}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:var(--row-pad) 10px;border-bottom:1px solid var(--line-soft);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--surface2);color:var(--mut);font-size:11.5px;font-weight:700;
+ text-transform:uppercase;letter-spacing:.07em;z-index:2}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+tr.best td{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:700}
+tr.chosen td{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:700}
+tr.bench{opacity:.72}
+td.num,th.num{text-align:right}
+th .sort-btn{background:none;border:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;
+ cursor:pointer;padding:0;display:inline-flex;gap:4px;align-items:center}
+th .sort-btn::after{content:"↕";opacity:.45;font-size:10px}
+th[aria-sort="ascending"] .sort-btn::after{content:"↑";opacity:1;color:var(--acc)}
+th[aria-sort="descending"] .sort-btn::after{content:"↓";opacity:1;color:var(--acc)}
+tr.row-hidden,.card-hidden{display:none!important}
+tr.row-hit td{background:color-mix(in srgb,var(--acc2) 13%,transparent)}
+.pos{font-size:10.5px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:99px;
+ background:var(--surface3);color:#d7e3ff;vertical-align:1px}
+small{color:var(--mut)}
+/* ===== bars / charts ===== */
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.bar .nm{width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.bar .tr{flex:1;background:var(--bg2);border:1px solid var(--line-soft);border-radius:99px;height:14px;overflow:hidden}
+.bar .fl{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));
+ transition:width .6s cubic-bezier(.22,1,.36,1)}
+.row{display:flex;gap:12px;align-items:center;margin:7px 0;font-size:14px}
+.row .lab{width:min(210px,42vw);font-size:13px;color:var(--mut)}
+.row .bar{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));
+ min-width:3px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+svg{max-width:100%;height:auto}
+svg circle{transition:opacity .15s}
+svg circle:hover{stroke:var(--ink);stroke-width:1.6}
+.scatter,#radar,#calib,.cal{background:linear-gradient(165deg,var(--surface2),var(--surface));
+ border:1px solid var(--line-soft);border-radius:var(--radius);width:100%}
+#pitch{background:linear-gradient(180deg,#14532d,#0d3b21 55%,#0a2f1a);border:1px solid #1f6b3f;
+ border-radius:var(--radius);width:100%;box-shadow:var(--shadow)}
+.axis{stroke:#3d4f78;stroke-dasharray:4 4}
+.axis-label{fill:var(--mut);font-size:13px;text-anchor:middle}
+.point-label{fill:var(--ink);font-size:11.5px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:12px 0;font-size:13.5px;color:var(--mut)}
+.legend-item{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend-item[role="button"]{cursor:pointer;padding:4px 10px;border-radius:99px;border:1px solid transparent;transition:all .15s}
+.legend-item[role="button"]:hover{border-color:var(--line);color:var(--ink)}
+.legend-item[aria-pressed="false"]{opacity:.38}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
+.dot-goal{background:#facc15}.dot-nongoal{background:#e2e8f0;opacity:.55}
+#dash-tip{position:fixed;z-index:300;pointer-events:none;background:#0d1526;color:var(--ink);
+ border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;
+ box-shadow:var(--shadow);opacity:0;transition:opacity .12s;max-width:min(320px,90vw)}
+#dash-tip.show{opacity:1}
+/* ===== pitch / formation (optimiser) ===== */
+.pitch{position:relative;overflow:hidden;border-radius:var(--radius);padding:26px 10px;margin:14px 0 8px;
+ background:repeating-linear-gradient(180deg,#177245 0 64px,#14663d 64px 128px);
+ border:2px solid rgba(255,255,255,.75);box-shadow:var(--shadow)}
+.pitch::before{content:"";position:absolute;left:10px;right:10px;top:50%;border-top:2px solid rgba(255,255,255,.55)}
+.pitch::after{content:"";position:absolute;left:50%;top:50%;width:150px;height:150px;border:2px solid rgba(255,255,255,.45);
+ border-radius:50%;transform:translate(-50%,-50%)}
+.pitch .row{display:flex;justify-content:space-evenly;gap:8px;flex-wrap:wrap;margin:16px 0;position:relative;z-index:1}
+.player{background:rgba(7,13,24,.92);border:1px solid rgba(255,255,255,.28);border-radius:14px;
+ padding:9px 13px;text-align:center;min-width:min(118px,42vw);transition:transform .16s,border-color .16s,box-shadow .16s}
+.player:hover{transform:translateY(-3px) scale(1.03);border-color:var(--acc2)}
+.player.player-hit{border-color:var(--acc2);box-shadow:0 0 0 2px var(--acc2),0 12px 26px rgba(0,0,0,.45)}
+.player .n{font-family:var(--font-display);font-weight:700;font-size:14.5px}
+.player .m{color:#c9d6f2;font-size:12px;font-variant-numeric:tabular-nums}
+.cap{color:#facc15;font-weight:800}
+/* ===== responsive ===== */
+@media(max-width:760px){
+ .topnav{gap:10px}.searchbox{flex:1}.searchbox input{width:100%}
+ .toolbar{gap:10px}#dash-count{margin-left:0;width:100%}
+ .wrap,main{padding:24px 14px 56px}header{padding:28px 14px 2px}
+ .bar .nm{width:92px}th,td{padding:var(--row-pad) 7px}
+ .fixture-row select{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .reveal{opacity:1;transform:none}
+}
+/* ===== print ===== */
+@media print{
+ :root{--bg:#fff;--bg2:#fff;--surface:#fff;--surface2:#f4f6fb;--surface3:#e8edf7;--ink:#101828;
+  --mut:#3d4a63;--faint:#55637c;--line:#c3cbdd;--line-soft:#d8dfea;color-scheme:light}
+ body{background:#fff;color:#101828}
+ body::before,body::after{display:none}
+ .topbar,.skip,#dash-tip{display:none!important}
+ .wrap,main,header{max-width:none;padding:12px 0}
+ .card,.kpi,.stat,.cards .card{box-shadow:none;break-inside:avoid}
+ .reveal{opacity:1;transform:none}
+ .table-wrap{overflow:visible}
+ thead th{position:static}
+ a{color:#101828;text-decoration:none}
+}
+</style></head><body data-project="similarity" data-density="comfortable" data-redesign="2026-12-27"><a class="skip" href="#main">Skip to content</a>
+<div class="topbar"><nav class="topnav" aria-label="Dashboard sections">
+<a class="brand" href="#main"><span class="ball" aria-hidden="true">⚽</span><span>Similarity &amp; Scouting Engine<small>Soham Dhuri · Football Analytics</small></span></a>
+<div class="navlinks"><a href="#similarity-explorer">Explorer</a><a href="#archetype-map">Archetype map</a><a href="#archetypes">Archetypes</a><a href="#choosing-k">Choosing k</a><a href="#worked-example">Worked example</a></div>
+<div class="searchbox"><label for="dash-search">Search</label><input id="dash-search" type="search" placeholder="Filter tables…" autocomplete="off"></div>
+</nav>
+<div class="toolbar">
+<span class="ctl"><label for="dash-slider">Archetype map point size</label><input id="dash-slider" type="range" min="50" max="220" step="10" value="100" data-unit="%"><output id="dash-slider-out" for="dash-slider"></output></span>
+<span class="ctl"><span id="density-label">Density</span><span class="seg" role="group" aria-labelledby="density-label"><button type="button" data-density-btn="comfortable" aria-pressed="true">Comfortable</button><button type="button" data-density-btn="compact" aria-pressed="false">Compact</button></span></span>
+<span id="dash-count" aria-live="polite"></span>
+</div></div>
+<main id="main">
+<p class="eyebrow">Football Analytics · Player Scouting</p><h1>Player Similarity &amp; Scouting Engine ⚽🔍</h1>
 <p class="muted">Portfolio project — Soham Dhuri. Who plays like whom, what archetypes exist,
 and where are the cheaper lookalikes? Built from the official FPL API.</p>
 <p><strong>Snapshot:</strong> 2026-12-27 15:22:55 IST · Gameweek 17 (in progress at fetch) ·
@@ -36,28 +265,28 @@ and where are the cheaper lookalikes? Built from the official FPL API.</p>
  <div class="stat"><b>17</b>model features (per-90)</div>
 </section>
 
-<h2>Similarity explorer — top 80 players by points</h2>
+<h2 id="similarity-explorer">Similarity explorer — top 80 players by points</h2>
 <p class="muted">Radar axes are position percentiles (100 = best in position; conceded/cards inverted).
 Pick a second player to overlay. Neighbours are same-position only.</p>
 <p><label>Player <select id="playerA"></select></label>
    <label>Compare with <select id="playerB"></select></label></p>
 <div class="explorer">
- <div><svg id="radar" viewBox="0 0 460 430" role="img" aria-label="Percentile radar chart"></svg>
+ <div><svg id="radar" viewBox="0 0 460 430" role="img" aria-label="Percentile radar chart comparing selected players"></svg>
       <p id="playerMeta" class="muted"></p></div>
  <div><h3 id="neighbourTitle"></h3>
       <table><thead><tr><th>Player</th><th>Team</th><th>Price</th><th>Minutes</th><th>Similarity</th><th>Pts/90</th><th>Archetype</th></tr></thead>
       <tbody id="neighbours"></tbody></table></div>
 </div>
 
-<h2>Archetype map (PCA)</h2>
-<p><span class="legend-item"><span class="dot" style="background:#f59e0b"></span>Creators / playmakers (n=50)</span><span class="legend-item"><span class="dot" style="background:#38bdf8"></span>Penalty-box finishers (n=36)</span><span class="legend-item"><span class="dot" style="background:#a78bfa"></span>Clean-sheet regulars (strong-team context) (n=78)</span><span class="legend-item"><span class="dot" style="background:#34d399"></span>Goalkeepers (shot-stoppers) (n=21)</span><span class="legend-item"><span class="dot" style="background:#f87171"></span>Defensive workers in leaky teams (n=53)</span><span class="legend-item"><span class="dot" style="background:#facc15"></span>Centre-back anchors (n=55)</span></p>
+<h2 id="archetype-map">Archetype map (PCA)</h2>
+<p class="note">Click an archetype in the legend to isolate it on the map; hover any point for the player.</p><p class="legend"><span class="legend-item"><span class="dot" style="background:#f59e0b"></span>Creators / playmakers (n=50)</span><span class="legend-item"><span class="dot" style="background:#38bdf8"></span>Penalty-box finishers (n=36)</span><span class="legend-item"><span class="dot" style="background:#a78bfa"></span>Clean-sheet regulars (strong-team context) (n=78)</span><span class="legend-item"><span class="dot" style="background:#34d399"></span>Goalkeepers (shot-stoppers) (n=21)</span><span class="legend-item"><span class="dot" style="background:#f87171"></span>Defensive workers in leaky teams (n=53)</span><span class="legend-item"><span class="dot" style="background:#facc15"></span>Centre-back anchors (n=55)</span></p>
 <svg viewBox="0 0 920 560" role="img" aria-label="PCA scatter coloured by archetype" class="scatter"><line x1="339.1" y1="56" x2="339.1" y2="504" class="axis"/><line x1="56" y1="293.2" x2="864" y2="293.2" class="axis"/><circle cx="800.5" cy="83.7" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Haaland (MCI, FWD) — Penalty-box finishers</title></circle><circle cx="651.6" cy="420.1" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>De Cuyper (BHA, DEF) — Creators / playmakers</title></circle><circle cx="717.7" cy="354.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Groß (BHA, MID) — Creators / playmakers</title></circle><circle cx="333.9" cy="385.9" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Vuskovic (BHA, DEF) — Centre-back anchors</title></circle><circle cx="601.9" cy="192.1" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Barnes (NEW, MID) — Penalty-box finishers</title></circle><circle cx="290.5" cy="358.6" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Verbruggen (BHA, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="765.0" cy="213.2" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>N.Jackson (AVL, FWD) — Penalty-box finishers</title></circle><circle cx="574.9" cy="393.8" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gomez (BHA, MID) — Creators / playmakers</title></circle><circle cx="736.4" cy="329.3" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Wirtz (LIV, MID) — Creators / playmakers</title></circle><circle cx="249.1" cy="249.9" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tzolakis (HUL, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="688.3" cy="99.6" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>B.Fernandes (MUN, MID) — Creators / playmakers</title></circle><circle cx="273.9" cy="293.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Hill (BOU, DEF) — Centre-back anchors</title></circle><circle cx="274.5" cy="344.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Muharemović (LEE, DEF) — Centre-back anchors</title></circle><circle cx="649.7" cy="252.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tavernier (BOU, MID) — Creators / playmakers</title></circle><circle cx="653.0" cy="249.5" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Calvert-Lewin (LEE, FWD) — Penalty-box finishers</title></circle><circle cx="448.7" cy="431.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Bogle (LEE, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="243.4" cy="319.5" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Trafford (LEE, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="346.6" cy="330.5" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gabriel (ARS, DEF) — Centre-back anchors</title></circle><circle cx="383.1" cy="329.3" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Van Hecke (TOT, DEF) — Centre-back anchors</title></circle><circle cx="641.0" cy="266.9" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Evanilson (BOU, FWD) — Penalty-box finishers</title></circle><circle cx="731.8" cy="274.3" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Manzambi (AVL, MID) — Creators / playmakers</title></circle><circle cx="303.3" cy="289.9" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Hall (NEW, DEF) — Centre-back anchors</title></circle><circle cx="680.5" cy="242.2" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Isak (LIV, FWD) — Penalty-box finishers</title></circle><circle cx="566.9" cy="146.7" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Barry (EVE, FWD) — Penalty-box finishers</title></circle><circle cx="665.9" cy="326.9" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ødegaard (ARS, MID) — Creators / playmakers</title></circle><circle cx="209.6" cy="343.5" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ajayi (HUL, DEF) — Centre-back anchors</title></circle><circle cx="521.1" cy="192.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rogers (CHE, MID) — Creators / playmakers</title></circle><circle cx="265.8" cy="283.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Silva (BOU, DEF) — Centre-back anchors</title></circle><circle cx="497.8" cy="269.9" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lewis-Potter (BRE, MID) — Creators / playmakers</title></circle><circle cx="251.7" cy="295.2" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ajer (BRE, DEF) — Centre-back anchors</title></circle><circle cx="515.6" cy="252.3" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Dewsbury-Hall (EVE, MID) — Creators / playmakers</title></circle><circle cx="314.2" cy="396.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Justin (LEE, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="605.1" cy="244.1" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>McBurnie (HUL, FWD) — Penalty-box finishers</title></circle><circle cx="753.9" cy="148.3" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Alysson (AVL, MID) — Penalty-box finishers</title></circle><circle cx="554.1" cy="201.6" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rudoni (COV, MID) — Creators / playmakers</title></circle><circle cx="598.0" cy="251.1" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Neto (CHE, MID) — Creators / playmakers</title></circle><circle cx="649.1" cy="314.5" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kostoulas (BHA, FWD) — Penalty-box finishers</title></circle><circle cx="228.2" cy="353.8" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Jacquet (LIV, DEF) — Centre-back anchors</title></circle><circle cx="521.9" cy="271.1" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Belloumi (HUL, MID) — Creators / playmakers</title></circle><circle cx="209.4" cy="353.2" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Raya (ARS, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="392.2" cy="476.0" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Boscagli (BHA, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="427.3" cy="308.9" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gvardiol (MCI, DEF) — Creators / playmakers</title></circle><circle cx="208.7" cy="335.9" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kinsky (TOT, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="591.3" cy="277.1" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>O.Dango (BRE, MID) — Creators / playmakers</title></circle><circle cx="613.8" cy="247.3" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gibbs-White (NFO, MID) — Creators / playmakers</title></circle><circle cx="183.3" cy="318.3" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>A.Becker (LIV, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="513.4" cy="401.7" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rice (ARS, MID) — Creators / playmakers</title></circle><circle cx="346.4" cy="348.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Hume (SUN, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="591.0" cy="354.2" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Szoboszlai (LIV, MID) — Creators / playmakers</title></circle><circle cx="213.1" cy="247.9" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Branthwaite (EVE, DEF) — Centre-back anchors</title></circle><circle cx="256.9" cy="294.5" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mukiele (SUN, DEF) — Centre-back anchors</title></circle><circle cx="522.4" cy="222.8" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Palmer (CHE, MID) — Creators / playmakers</title></circle><circle cx="280.9" cy="362.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kayode (BRE, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="401.0" cy="399.0" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Calafiori (ARS, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="199.6" cy="322.3" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mendy (HUL, DEF) — Centre-back anchors</title></circle><circle cx="568.1" cy="265.0" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Havertz (ARS, FWD) — Penalty-box finishers</title></circle><circle cx="176.4" cy="263.0" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Roefs (SUN, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="272.8" cy="417.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Araujo (LIV, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="188.1" cy="259.2" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kelleher (BRE, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="192.1" cy="294.5" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Suzuki (AVL, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="289.3" cy="344.8" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Konsa (ARS, DEF) — Centre-back anchors</title></circle><circle cx="584.2" cy="159.0" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Cunha (MUN, MID) — Creators / playmakers</title></circle><circle cx="536.1" cy="250.6" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Yeremy (CRY, MID) — Creators / playmakers</title></circle><circle cx="518.8" cy="394.5" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ayari (BHA, MID) — Penalty-box finishers</title></circle><circle cx="298.5" cy="335.8" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Janelt (BRE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="392.8" cy="358.2" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Anderson (MCI, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="546.4" cy="114.7" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mbeumo (MUN, MID) — Penalty-box finishers</title></circle><circle cx="178.1" cy="323.0" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Egan (HUL, DEF) — Centre-back anchors</title></circle><circle cx="492.2" cy="323.0" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>McGinn (AVL, MID) — Creators / playmakers</title></circle><circle cx="237.4" cy="355.4" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Elvedi (LEE, DEF) — Centre-back anchors</title></circle><circle cx="336.5" cy="423.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>F.Kadıoğlu (BHA, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="564.1" cy="425.7" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>White (ARS, DEF) — Creators / playmakers</title></circle><circle cx="864.0" cy="240.7" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Cherki (MCI, MID) — Creators / playmakers</title></circle><circle cx="506.4" cy="286.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Anthony (BRE, MID) — Creators / playmakers</title></circle><circle cx="470.7" cy="350.3" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Robertson (TOT, DEF) — Creators / playmakers</title></circle><circle cx="282.5" cy="342.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>O&#x27;Nien (SUN, DEF) — Centre-back anchors</title></circle><circle cx="461.4" cy="250.8" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Schade (BRE, MID) — Penalty-box finishers</title></circle><circle cx="700.2" cy="330.0" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gakpo (LIV, MID) — Creators / playmakers</title></circle><circle cx="233.2" cy="275.0" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tarkowski (EVE, DEF) — Centre-back anchors</title></circle><circle cx="278.7" cy="317.4" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Guéhi (MCI, DEF) — Centre-back anchors</title></circle><circle cx="274.4" cy="437.5" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ampadu (LEE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="520.0" cy="304.8" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ndiaye (MCI, MID) — Creators / playmakers</title></circle><circle cx="511.8" cy="340.5" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Enzo (MCI, MID) — Creators / playmakers</title></circle><circle cx="152.0" cy="240.9" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Horníček (NEW, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="341.0" cy="441.8" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gudmundsson (LEE, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="228.5" cy="330.8" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Virgil (LIV, DEF) — Centre-back anchors</title></circle><circle cx="534.5" cy="234.0" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Delap (NFO, FWD) — Penalty-box finishers</title></circle><circle cx="745.2" cy="278.5" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Maddison (TOT, MID) — Penalty-box finishers</title></circle><circle cx="136.6" cy="213.1" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Leno (FUL, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="624.4" cy="342.3" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kluivert (BOU, MID) — Creators / playmakers</title></circle><circle cx="414.8" cy="191.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Enciso (IPS, MID) — Defensive workers in leaky teams</title></circle><circle cx="446.4" cy="335.6" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Iwobi (FUL, MID) — Creators / playmakers</title></circle><circle cx="501.0" cy="417.7" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kudus (TOT, MID) — Creators / playmakers</title></circle><circle cx="210.5" cy="297.2" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Murillo (NFO, DEF) — Centre-back anchors</title></circle><circle cx="256.2" cy="210.6" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kamada (CRY, MID) — Defensive workers in leaky teams</title></circle><circle cx="646.1" cy="282.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Doku (MCI, MID) — Creators / playmakers</title></circle><circle cx="141.7" cy="302.0" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Donnarumma (MCI, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="241.0" cy="349.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Schlager (NFO, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="533.7" cy="220.3" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ndoye (NFO, MID) — Penalty-box finishers</title></circle><circle cx="130.6" cy="305.9" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Petrović (BOU, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="212.1" cy="375.2" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kamara (AVL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="193.3" cy="262.3" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Thiaw (NEW, DEF) — Centre-back anchors</title></circle><circle cx="302.7" cy="343.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Castagne (FUL, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="287.4" cy="372.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Slater (HUL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="191.2" cy="385.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Adams (BOU, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="218.6" cy="304.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mykolenko (EVE, DEF) — Centre-back anchors</title></circle><circle cx="122.8" cy="251.7" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Pickford (EVE, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="362.8" cy="370.5" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mac Allister (LIV, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="548.5" cy="274.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>J.Murphy (NEW, MID) — Creators / playmakers</title></circle><circle cx="156.5" cy="204.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Thomas (COV, DEF) — Centre-back anchors</title></circle><circle cx="264.6" cy="396.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Van de Ven (TOT, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="483.2" cy="275.8" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>E.Le Fée (SUN, MID) — Creators / playmakers</title></circle><circle cx="473.2" cy="350.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>King (FUL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="780.1" cy="268.3" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Hinshelwood (BHA, MID) — Penalty-box finishers</title></circle><circle cx="222.5" cy="308.1" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Van den Berg (BRE, DEF) — Centre-back anchors</title></circle><circle cx="538.6" cy="348.5" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Okafor (LEE, MID) — Penalty-box finishers</title></circle><circle cx="228.1" cy="213.0" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Wharton (CRY, MID) — Defensive workers in leaky teams</title></circle><circle cx="308.9" cy="392.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Giles (HUL, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="270.4" cy="348.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Garner (EVE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="243.3" cy="358.5" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Truffert (BOU, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="259.9" cy="348.5" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Sadiki (SUN, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="258.2" cy="338.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>M.Sangaré (BRE, MID) — Defensive workers in leaky teams</title></circle><circle cx="818.2" cy="82.3" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>João Pedro (CHE, FWD) — Penalty-box finishers</title></circle><circle cx="438.4" cy="311.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Bruno G. (ARS, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="181.0" cy="354.2" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Reinildo (SUN, DEF) — Centre-back anchors</title></circle><circle cx="415.5" cy="274.5" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Willock (NEW, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="496.6" cy="278.0" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Thiago (BRE, FWD) — Penalty-box finishers</title></circle><circle cx="240.0" cy="187.8" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Davis (IPS, DEF) — Defensive workers in leaky teams</title></circle><circle cx="196.5" cy="373.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Smith (BOU, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="123.6" cy="174.2" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>O&#x27;Shea (IPS, DEF) — Centre-back anchors</title></circle><circle cx="332.8" cy="214.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tielemans (MUN, MID) — Defensive workers in leaky teams</title></circle><circle cx="445.2" cy="185.7" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Thomas-Asante (COV, FWD) — Penalty-box finishers</title></circle><circle cx="143.3" cy="292.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Affengruber (FUL, DEF) — Centre-back anchors</title></circle><circle cx="490.6" cy="364.5" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Buendía (AVL, MID) — Creators / playmakers</title></circle><circle cx="253.7" cy="304.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>N.Williams (NFO, DEF) — Defensive workers in leaky teams</title></circle><circle cx="340.6" cy="411.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tonali (TOT, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="210.2" cy="229.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ouattara (IPS, DEF) — Defensive workers in leaky teams</title></circle><circle cx="455.0" cy="239.5" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Munoz (LIV, MID) — Penalty-box finishers</title></circle><circle cx="225.7" cy="382.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Kerkez (LIV, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="541.5" cy="313.8" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Semenyo (MCI, MID) — Creators / playmakers</title></circle><circle cx="393.5" cy="156.9" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Emersonn (IPS, FWD) — Penalty-box finishers</title></circle><circle cx="330.4" cy="316.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rayan (BOU, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="545.0" cy="81.8" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Muniz (FUL, FWD) — Penalty-box finishers</title></circle><circle cx="251.1" cy="206.6" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mainoo (MUN, MID) — Defensive workers in leaky teams</title></circle><circle cx="154.3" cy="275.1" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Bassey (FUL, DEF) — Centre-back anchors</title></circle><circle cx="282.4" cy="332.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Charles (FUL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="233.8" cy="352.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Maatsen (AVL, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="529.7" cy="176.6" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Isidor (SUN, FWD) — Penalty-box finishers</title></circle><circle cx="436.9" cy="310.2" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Scott (BOU, MID) — Creators / playmakers</title></circle><circle cx="278.7" cy="452.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tanaka (LEE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="320.0" cy="350.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Caicedo (CHE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="85.5" cy="195.2" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Pinnock (COV, DEF) — Centre-back anchors</title></circle><circle cx="244.2" cy="271.3" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Berge (FUL, MID) — Defensive workers in leaky teams</title></circle><circle cx="95.6" cy="179.8" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rushworth (COV, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="260.9" cy="354.5" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Dunk (BHA, DEF) — Centre-back anchors</title></circle><circle cx="514.0" cy="415.9" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Barcola (LIV, MID) — Creators / playmakers</title></circle><circle cx="283.2" cy="329.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Armstrong (EVE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="558.3" cy="352.2" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Madueke (ARS, MID) — Creators / playmakers</title></circle><circle cx="216.0" cy="331.0" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rúben (MCI, DEF) — Centre-back anchors</title></circle><circle cx="181.3" cy="378.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Coyle (HUL, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="70.5" cy="159.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Richards (CRY, DEF) — Centre-back anchors</title></circle><circle cx="278.5" cy="202.3" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Florentino (IPS, MID) — Defensive workers in leaky teams</title></circle><circle cx="543.6" cy="395.5" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Bobb (FUL, MID) — Creators / playmakers</title></circle><circle cx="201.7" cy="303.9" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Jair Cunha (NFO, DEF) — Centre-back anchors</title></circle><circle cx="190.1" cy="282.1" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Acheampong (CHE, DEF) — Centre-back anchors</title></circle><circle cx="247.1" cy="307.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Robinson (FUL, DEF) — Centre-back anchors</title></circle><circle cx="439.3" cy="77.7" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Strand Larsen (CRY, FWD) — Penalty-box finishers</title></circle><circle cx="320.1" cy="333.0" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>N.Angulo (SUN, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="543.4" cy="383.1" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tzolis (ARS, MID) — Creators / playmakers</title></circle><circle cx="454.8" cy="329.3" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Solanke (TOT, FWD) — Penalty-box finishers</title></circle><circle cx="333.7" cy="502.2" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Fernandes (TOT, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="174.5" cy="350.9" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Burn (NEW, DEF) — Centre-back anchors</title></circle><circle cx="239.5" cy="252.8" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lavia (CHE, MID) — Defensive workers in leaky teams</title></circle><circle cx="362.8" cy="347.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Stach (LEE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="717.8" cy="56.0" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mateta (CRY, FWD) — Penalty-box finishers</title></circle><circle cx="522.7" cy="259.2" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Clarke (IPS, MID) — Creators / playmakers</title></circle><circle cx="212.7" cy="182.0" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mfuni (COV, DEF) — Centre-back anchors</title></circle><circle cx="402.7" cy="325.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>George (EVE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="332.3" cy="504.0" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Andrés (BHA, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="358.6" cy="270.8" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gomes (AVL, MID) — Defensive workers in leaky teams</title></circle><circle cx="275.9" cy="359.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gray (TOT, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="198.6" cy="256.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Colwill (CHE, DEF) — Centre-back anchors</title></circle><circle cx="331.6" cy="204.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Sakamoto (COV, MID) — Defensive workers in leaky teams</title></circle><circle cx="450.7" cy="458.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Damsgaard (BRE, MID) — Creators / playmakers</title></circle><circle cx="120.1" cy="276.3" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Sels (NFO, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="464.4" cy="426.2" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Longstaff (LEE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="707.1" cy="314.0" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Saka (ARS, MID) — Penalty-box finishers</title></circle><circle cx="255.6" cy="389.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>N.Gonzalez (NEW, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="182.6" cy="325.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>L.Miley (NEW, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="467.9" cy="294.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Elanga (NEW, MID) — Creators / playmakers</title></circle><circle cx="387.9" cy="442.8" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Pedro Porro (TOT, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="265.7" cy="301.6" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Muñoz (NFO, DEF) — Defensive workers in leaky teams</title></circle><circle cx="187.5" cy="342.1" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Khusanov (MCI, DEF) — Centre-back anchors</title></circle><circle cx="414.6" cy="358.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Thomas (HUL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="200.4" cy="164.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mitchell (CRY, DEF) — Defensive workers in leaky teams</title></circle><circle cx="414.8" cy="413.2" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Marmoush (TOT, FWD) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="68.9" cy="195.1" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Diop (IPS, DEF) — Centre-back anchors</title></circle><circle cx="250.5" cy="337.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Matheus N. (MCI, DEF) — Centre-back anchors</title></circle><circle cx="307.6" cy="368.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>McAtee (NFO, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="210.6" cy="393.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Cash (AVL, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="531.5" cy="284.3" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Eze (ARS, MID) — Penalty-box finishers</title></circle><circle cx="138.2" cy="223.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Palacios (IPS, MID) — Defensive workers in leaky teams</title></circle><circle cx="517.9" cy="212.0" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Brobbey (SUN, FWD) — Penalty-box finishers</title></circle><circle cx="350.1" cy="292.0" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Xhaka (SUN, MID) — Defensive workers in leaky teams</title></circle><circle cx="119.4" cy="186.4" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Martinez (CHE, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="342.9" cy="242.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Torp (COV, MID) — Defensive workers in leaky teams</title></circle><circle cx="276.6" cy="473.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Struijk (BHA, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="146.9" cy="236.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lindelöf (AVL, DEF) — Centre-back anchors</title></circle><circle cx="293.4" cy="451.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Costinha (BHA, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="378.1" cy="375.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>O&#x27;Reilly (MCI, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="206.5" cy="227.0" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Dasilva (COV, DEF) — Defensive workers in leaky teams</title></circle><circle cx="343.2" cy="200.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Henderson (CHE, MID) — Defensive workers in leaky teams</title></circle><circle cx="194.3" cy="250.1" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Pau (AVL, DEF) — Centre-back anchors</title></circle><circle cx="215.4" cy="285.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Dedić (NEW, DEF) — Defensive workers in leaky teams</title></circle><circle cx="216.4" cy="387.2" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mings (AVL, DEF) — Centre-back anchors</title></circle><circle cx="269.3" cy="116.5" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lerma (CRY, MID) — Defensive workers in leaky teams</title></circle><circle cx="64.7" cy="133.5" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lammens (MUN, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="112.7" cy="233.2" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>van Ewijk (COV, DEF) — Defensive workers in leaky teams</title></circle><circle cx="476.3" cy="159.1" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Fernandez-Pardo (NEW, FWD) — Penalty-box finishers</title></circle><circle cx="210.1" cy="384.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ahoka (SUN, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="371.1" cy="319.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Osula (NEW, FWD) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="553.0" cy="287.0" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ngumoha (LIV, MID) — Creators / playmakers</title></circle><circle cx="203.8" cy="211.4" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>O&#x27;Brien (EVE, DEF) — Centre-back anchors</title></circle><circle cx="306.4" cy="261.5" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Fatawu (IPS, MID) — Defensive workers in leaky teams</title></circle><circle cx="283.0" cy="430.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gourna-Douath (HUL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="417.8" cy="449.8" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Wilson (LEE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="178.6" cy="294.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lukić (IPS, MID) — Defensive workers in leaky teams</title></circle><circle cx="312.0" cy="500.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Udogie (TOT, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="343.9" cy="312.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gonzalo (FUL, FWD) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="74.8" cy="168.4" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Walton (IPS, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="183.9" cy="290.6" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Röhl (EVE, MID) — Defensive workers in leaky teams</title></circle><circle cx="357.4" cy="433.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Christie (BOU, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="159.7" cy="185.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Botman (NEW, DEF) — Centre-back anchors</title></circle><circle cx="504.1" cy="166.7" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Dorgu (MUN, MID) — Creators / playmakers</title></circle><circle cx="265.3" cy="263.3" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Hackney (EVE, MID) — Defensive workers in leaky teams</title></circle><circle cx="261.6" cy="381.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Harwood-Bellis (AVL, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="451.0" cy="358.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tel (TOT, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="164.4" cy="211.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Danso (SUN, DEF) — Centre-back anchors</title></circle><circle cx="243.0" cy="174.7" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Timber (CRY, MID) — Defensive workers in leaky teams</title></circle><circle cx="334.7" cy="400.4" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>J.Ramsey (NEW, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="174.9" cy="287.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Grimes (COV, MID) — Defensive workers in leaky teams</title></circle><circle cx="352.9" cy="341.2" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Yarmoliuk (BRE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="671.3" cy="263.7" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Foden (MCI, MID) — Creators / playmakers</title></circle><circle cx="160.7" cy="207.9" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Dalot (MUN, DEF) — Defensive workers in leaky teams</title></circle><circle cx="216.7" cy="118.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Maeda (IPS, MID) — Defensive workers in leaky teams</title></circle><circle cx="145.9" cy="160.7" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Khalaili (CRY, DEF) — Defensive workers in leaky teams</title></circle><circle cx="161.1" cy="211.7" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Maguire (MUN, DEF) — Defensive workers in leaky teams</title></circle><circle cx="124.3" cy="167.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Tete (FUL, DEF) — Defensive workers in leaky teams</title></circle><circle cx="354.1" cy="299.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Wissa (NEW, FWD) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="315.0" cy="141.0" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Palacios (FUL, MID) — Defensive workers in leaky teams</title></circle><circle cx="240.0" cy="363.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Meunier (SUN, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="295.2" cy="340.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>J.Timber (ARS, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="78.5" cy="116.5" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Disasi (CRY, DEF) — Centre-back anchors</title></circle><circle cx="129.4" cy="290.1" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Diomande (NFO, DEF) — Centre-back anchors</title></circle><circle cx="70.4" cy="70.2" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Henderson (CRY, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="211.5" cy="397.5" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Stroud (HUL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="184.7" cy="380.2" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Crooks (HUL, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="445.7" cy="254.1" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Igor Jesus (NFO, FWD) — Penalty-box finishers</title></circle><circle cx="188.2" cy="260.7" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Chavarria (CHE, DEF) — Defensive workers in leaky teams</title></circle><circle cx="397.7" cy="184.1" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Flemming (IPS, FWD) — Penalty-box finishers</title></circle><circle cx="182.1" cy="318.0" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Nyoni (LIV, MID) — Defensive workers in leaky teams</title></circle><circle cx="160.3" cy="254.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lacroix (CHE, DEF) — Centre-back anchors</title></circle><circle cx="58.2" cy="188.6" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Canvot (CRY, DEF) — Defensive workers in leaky teams</title></circle><circle cx="247.9" cy="309.4" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Bouaddi (MCI, MID) — Defensive workers in leaky teams</title></circle><circle cx="246.8" cy="243.3" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Shaw (MUN, DEF) — Defensive workers in leaky teams</title></circle><circle cx="151.4" cy="231.2" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Fofana (CHE, DEF) — Centre-back anchors</title></circle><circle cx="433.2" cy="81.9" r="4.2" fill="#38bdf8" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Awoniyi (COV, FWD) — Penalty-box finishers</title></circle><circle cx="170.8" cy="311.0" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Milenković (NFO, DEF) — Centre-back anchors</title></circle><circle cx="271.1" cy="447.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Cook (BOU, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="268.6" cy="286.0" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Barkley (AVL, MID) — Defensive workers in leaky teams</title></circle><circle cx="334.0" cy="326.3" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Grealish (EVE, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="389.0" cy="394.6" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gallagher (TOT, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="218.6" cy="368.1" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Bentancur (TOT, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="303.0" cy="351.0" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Joelinton (NEW, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="381.7" cy="239.1" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Dibling (EVE, MID) — Defensive workers in leaky teams</title></circle><circle cx="147.3" cy="345.8" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Yirenkyi (COV, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="565.3" cy="319.4" r="4.2" fill="#f59e0b" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rashford (MUN, MID) — Creators / playmakers</title></circle><circle cx="318.0" cy="500.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Lewis-Skelly (ARS, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="184.3" cy="280.5" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Rigg (SUN, MID) — Defensive workers in leaky teams</title></circle><circle cx="157.8" cy="221.3" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Andrey Santos (MUN, MID) — Defensive workers in leaky teams</title></circle><circle cx="168.6" cy="195.8" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>McNeil (CRY, MID) — Defensive workers in leaky teams</title></circle><circle cx="273.0" cy="425.7" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Talbi (SUN, MID) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="149.3" cy="284.9" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Onyeka (COV, MID) — Defensive workers in leaky teams</title></circle><circle cx="104.6" cy="234.7" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Herrington (HUL, DEF) — Centre-back anchors</title></circle><circle cx="124.4" cy="252.6" r="4.2" fill="#facc15" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Ballard (SUN, DEF) — Centre-back anchors</title></circle><circle cx="127.9" cy="359.9" r="4.2" fill="#a78bfa" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Norton-Cuffy (HUL, DEF) — Clean-sheet regulars (strong-team context)</title></circle><circle cx="120.1" cy="281.3" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Mingueza (CRY, DEF) — Defensive workers in leaky teams</title></circle><circle cx="189.4" cy="256.5" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Gusto (CHE, DEF) — Defensive workers in leaky teams</title></circle><circle cx="77.1" cy="182.0" r="4.2" fill="#34d399" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Benitez (CRY, GKP) — Goalkeepers (shot-stoppers)</title></circle><circle cx="266.5" cy="153.9" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Amad (MUN, MID) — Defensive workers in leaky teams</title></circle><circle cx="56.0" cy="159.0" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Yoro (MUN, DEF) — Defensive workers in leaky teams</title></circle><circle cx="126.3" cy="227.8" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Martinez (MUN, DEF) — Defensive workers in leaky teams</title></circle><circle cx="56.3" cy="173.8" r="4.2" fill="#f87171" fill-opacity="0.78" stroke="#0b1220" stroke-width="0.6"><title>Greaves (IPS, DEF) — Defensive workers in leaky teams</title></circle><text x="807.5" y="77.7" class="point-label">Haaland</text><text x="658.6" y="414.1" class="point-label">De Cuyper</text><text x="724.7" y="348.4" class="point-label">Groß</text><text x="340.9" y="379.9" class="point-label">Vuskovic</text><text x="608.9" y="186.1" class="point-label">Barnes</text><text x="297.5" y="352.6" class="point-label">Verbruggen</text><text x="772.0" y="207.2" class="point-label">N.Jackson</text><text x="581.9" y="387.8" class="point-label">Gomez</text><text x="743.4" y="323.3" class="point-label">Wirtz</text><text x="256.1" y="243.9" class="point-label">Tzolakis</text><text x="695.3" y="93.6" class="point-label">B.Fernandes</text><text x="280.9" y="287.7" class="point-label">Hill</text><text x="281.5" y="338.7" class="point-label">Muharemović</text><text x="656.7" y="246.4" class="point-label">Tavernier</text><text x="460.0" y="546" class="axis-label">PC1 (33.1% of variance) — attacking output / BPS →</text><text x="16" y="280.0" class="axis-label" transform="rotate(-90 16 280.0)">PC2 (14.3% of variance) — goals conceded vs clean sheets →</text></svg>
 <p class="muted">PC1 (33.1%) is attacking output/BPS; PC2 (14.3%) separates
 clean-sheet context from goals-conceded context. Hover a point for the player.
 Two PCs keep 47.4% of variance — the map is a
 summary, not the full profile; neighbours are computed in the full 17-feature space.</p>
 
-<h2>Archetypes (k = 6)</h2>
+<h2 id="archetypes">Archetypes (k = 6)</h2>
 <div class="grid"><article class="card">
           <h3><span class="dot" style="background:#f59e0b"></span>Creators / playmakers</h3>
           <p class="muted">50 players · MID 46, DEF 4 · mean price £6.4m ·
@@ -96,12 +325,12 @@ summary, not the full profile; neighbours are computed in the full 17-feature sp
           <p><strong>Closest to centroid:</strong> Affengruber (FUL), Ajer (BRE), Virgil (LIV), O&#x27;Brien (EVE), Silva (BOU)</p>
           <p><strong>Top by points:</strong> Vuskovic (103 pts), Hill (86 pts), Muharemović (86 pts), Gabriel (85 pts), Van Hecke (84 pts)</p></article></div>
 
-<h2>Choosing k</h2>
+<h2 id="choosing-k">Choosing k</h2>
 <table><thead><tr><th>k</th><th>Inertia</th><th>Silhouette</th><th>Knee distance</th><th>Cluster sizes</th></tr></thead>
 <tbody><tr><td>3</td><td>3123</td><td>0.285</td><td>0.000</td><td>176, 96, 21</td></tr><tr><td>4</td><td>2750</td><td>0.192</td><td>0.109</td><td>100, 89, 83, 21</td></tr><tr><td>5</td><td>2460</td><td>0.201</td><td>0.171</td><td>104, 80, 52, 36, 21</td></tr><tr class=chosen><td>6</td><td>2263</td><td>0.197</td><td>0.180</td><td>78, 55, 53, 50, 36, 21</td></tr><tr><td>7</td><td>2123</td><td>0.197</td><td>0.158</td><td>71, 55, 53, 49, 30, 21, 14</td></tr><tr><td>8</td><td>2013</td><td>0.183</td><td>0.119</td><td>62, 49, 48, 38, 31, 30, 21, 14</td></tr><tr><td>9</td><td>1931</td><td>0.172</td><td>0.064</td><td>51, 44, 43, 42, 31, 26, 21, 21, 14</td></tr><tr><td>10</td><td>1865</td><td>0.164</td><td>0.000</td><td>45, 42, 37, 34, 29, 27, 23, 21, 21, 14</td></tr></tbody></table>
 <p class="muted">Silhouette alone prefers k = 3 (0.285), which only separates goalkeepers / defenders / attackers — too coarse to scout with. The elbow (knee of the normalised inertia curve) falls at k = 6 among granular solutions (k &gt;= 5), with silhouette 0.197, within 0.004 of the best granular alternative (k = 5, 0.201). k = 6 also separates pure centre-back anchors from clean-sheet regulars and creators from finishers, which smaller k merges. Chosen: k = 6.</p>
 
-<h2>Worked example — most similar to Haaland (FWD only)</h2>
+<h2 id="worked-example">Worked example — most similar to Haaland (FWD only)</h2>
 <table><thead><tr><th>Player</th><th>Team</th><th>Price</th><th>Minutes</th><th>Similarity</th><th>Pts/90</th></tr></thead>
 <tbody><tr><td>Mateta</td><td>CRY</td><td>£6.3m</td><td>489</td><td>0.967</td><td>6.99</td></tr><tr><td>N.Jackson</td><td>AVL</td><td>£7.0m</td><td>1261</td><td>0.950</td><td>6.57</td></tr><tr><td>João Pedro</td><td>CHE</td><td>£7.6m</td><td>549</td><td>0.892</td><td>7.87</td></tr><tr><td>Calvert-Lewin</td><td>LEE</td><td>£6.5m</td><td>1479</td><td>0.869</td><td>5.17</td></tr><tr><td>Isak</td><td>LIV</td><td>£9.1m</td><td>1319</td><td>0.851</td><td>5.32</td></tr><tr><td>Havertz</td><td>ARS</td><td>£7.5m</td><td>1147</td><td>0.848</td><td>5.10</td></tr><tr><td>Barry</td><td>EVE</td><td>£5.7m</td><td>1422</td><td>0.814</td><td>4.94</td></tr><tr><td>Evanilson</td><td>BOU</td><td>£6.6m</td><td>1341</td><td>0.814</td><td>5.57</td></tr></tbody></table>
 <p class="muted">Similarity measures profile <em>shape</em>, not quality: a lookalike can be far
@@ -157,4 +386,174 @@ function render(){
     n.similarity.toFixed(3)+'</td><td>'+n.points_per90.toFixed(2)+'</td><td>'+n.archetype+'</td></tr>').join('');
 }
 selA.addEventListener('change',render); selB.addEventListener('change',render); render();
-</script></body></html>
+</script>
+<script>
+/* Enhancement layer (added in redesign): search, sort, slider, tooltips,
+   density, reveal. Original data/logic scripts above are untouched. */
+(function(){
+"use strict";
+var project=document.body.getAttribute("data-project");
+var reduced=false;try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+/* wrap tables for horizontal scroll on small screens */
+function wrapTables(root){
+  (root||document).querySelectorAll("table").forEach(function(t){
+    if(t.parentElement&&t.parentElement.classList.contains("table-wrap"))return;
+    if(t.parentElement&&t.parentElement.style&&t.parentElement.style.overflow==="auto")return;
+    var w=document.createElement("div");w.className="table-wrap";
+    t.parentNode.insertBefore(w,t);w.appendChild(t);
+  });
+}
+/* sortable headers */
+function num(s){var m=String(s).replace(/[£,%+]/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null;}
+function makeSortable(root){
+  (root||document).querySelectorAll("table").forEach(function(t){
+    if(t.getAttribute("data-sortable"))return;t.setAttribute("data-sortable","1");
+    var head=t.querySelector("thead tr")||t.querySelector("tr");if(!head)return;
+    Array.prototype.forEach.call(head.children,function(th,i){
+      if(th.tagName!=="TH"||th.querySelector(".sort-btn"))return;
+      var b=document.createElement("button");b.type="button";b.className="sort-btn";
+      b.textContent=th.textContent.trim();b.title="Sort by "+b.textContent;
+      th.textContent="";th.appendChild(b);
+      b.addEventListener("click",function(){
+        var tbody=t.querySelector("tbody")||t;
+        var rows=Array.prototype.filter.call(tbody.querySelectorAll("tr"),function(r){return r!==head;});
+        var dir=th.getAttribute("aria-sort")==="ascending"?-1:1;
+        Array.prototype.forEach.call(head.children,function(o){o.removeAttribute("aria-sort");});
+        th.setAttribute("aria-sort",dir===1?"ascending":"descending");
+        rows.sort(function(a,c){
+          var x=a.children[i]?a.children[i].textContent.trim():"";
+          var y=c.children[i]?c.children[i].textContent.trim():"";
+          var nx=num(x),ny=num(y);
+          if(nx!==null&&ny!==null&&nx!==ny)return (nx-ny)*dir;
+          return x.localeCompare(y)*dir;
+        });
+        rows.forEach(function(r){tbody.appendChild(r);});
+      });
+    });
+  });
+}
+/* search: filters table rows + archetype cards */
+var search=document.getElementById("dash-search"),count=document.getElementById("dash-count");
+function applySearch(){
+  if(!search)return;var q=search.value.trim().toLowerCase();var shown=0,total=0;
+  document.querySelectorAll("tbody tr").forEach(function(r){
+    total++;var hit=!q||r.textContent.toLowerCase().indexOf(q)>-1;
+    r.classList.toggle("row-hidden",!hit);if(hit)shown++;
+  });
+  document.querySelectorAll(".grid .card").forEach(function(c){
+    if(c.querySelector("table")||c.querySelector("svg"))return;
+    c.classList.toggle("card-hidden",!!q&&c.textContent.toLowerCase().indexOf(q)===-1);
+  });
+  if(count){var msg=q?("Showing "+shown+" of "+total+" table rows"):"";if(count.textContent!==msg)count.textContent=msg;}
+}
+if(search)search.addEventListener("input",applySearch);
+/* aria-pressed sync for existing filter/tab buttons */
+function syncPressed(sel,onClass){
+  document.querySelectorAll(sel).forEach(function(b){
+    b.setAttribute("aria-pressed",b.classList.contains(onClass)?"true":"false");
+    b.addEventListener("click",function(){
+      setTimeout(function(){document.querySelectorAll(sel).forEach(function(o){
+        o.setAttribute("aria-pressed",o.classList.contains(onClass)?"true":"false");});},0);
+    });
+  });
+}
+syncPressed("#filters button","on");syncPressed(".fbtn","active");
+/* density toggle */
+document.querySelectorAll("[data-density-btn]").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.body.setAttribute("data-density",b.getAttribute("data-density-btn"));
+    document.querySelectorAll("[data-density-btn]").forEach(function(o){
+      o.setAttribute("aria-pressed",o===b?"true":"false");});
+  });
+});
+/* per-project slider */
+var slider=document.getElementById("dash-slider"),out=document.getElementById("dash-slider-out");
+function applySlider(){
+  if(!slider)return;var v=parseFloat(slider.value);
+  if(out){var ov=slider.getAttribute("data-unit")==="%"?v+"%":String(v);if(out.textContent!==ov)out.textContent=ov;}
+  if(project==="value"){
+    document.querySelectorAll("#t-value tbody tr, #t-value tr").forEach(function(r){
+      var cells=r.children;if(cells.length<4)return;
+      var n=num(cells[cells.length-1].textContent);
+      r.classList.toggle("row-hit",n!==null&&n>=v);
+    });
+  }else if(project==="predictor"){
+    document.querySelectorAll("#preds tr").forEach(function(r,i){
+      if(i===0||r.children.length<7)return;
+      var conf=Math.max(num(r.children[4].textContent)||0,num(r.children[5].textContent)||0,num(r.children[6].textContent)||0);
+      r.classList.toggle("row-hidden",conf*100<v);
+    });
+  }else if(project==="xg"){
+    document.querySelectorAll("#pitch circle").forEach(function(c){
+      var t=c.querySelector("title");
+      if(t&&/GOAL/.test(t.textContent))return;
+      c.style.opacity=String(v/100);
+    });
+  }else if(project==="similarity"){
+    document.querySelectorAll("svg.scatter circle").forEach(function(c){
+      if(!c.getAttribute("data-r"))c.setAttribute("data-r",c.getAttribute("r")||"4.2");
+      c.setAttribute("r",String(parseFloat(c.getAttribute("data-r"))*v/100));
+    });
+  }else if(project==="optimiser"){
+    document.querySelectorAll(".player").forEach(function(p){
+      var m=p.textContent.match(/([\d.]+)\s*xPts/);
+      p.classList.toggle("player-hit",!!m&&parseFloat(m[1])>=v);
+    });
+  }
+}
+if(slider){slider.addEventListener("input",applySlider);}
+/* similarity legend: click to isolate an archetype on the PCA map */
+document.querySelectorAll(".legend-item .dot").forEach(function(dot){
+  var item=dot.parentElement;if(!item||project!=="similarity")return;
+  var colour=(dot.getAttribute("style")||"").match(/#[0-9a-fA-F]{6}/);
+  if(!colour)return;colour=colour[0].toLowerCase();
+  item.setAttribute("role","button");item.setAttribute("tabindex","0");
+  item.setAttribute("aria-pressed","true");item.title="Toggle this archetype on the map";
+  function toggle(){
+    var on=item.getAttribute("aria-pressed")!=="true";
+    item.setAttribute("aria-pressed",on?"true":"false");
+    document.querySelectorAll("svg.scatter circle").forEach(function(c){
+      if((c.getAttribute("fill")||"").toLowerCase()===colour)
+        c.style.opacity=on?"":"0.07";
+    });
+  }
+  item.addEventListener("click",toggle);
+  item.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
+});
+/* custom tooltip for chart points (uses existing <title> text) */
+var tip=document.createElement("div");tip.id="dash-tip";tip.setAttribute("role","status");
+document.body.appendChild(tip);
+document.addEventListener("mouseover",function(e){
+  var c=e.target.closest?e.target.closest("svg circle"):null;
+  var t=c?c.querySelector("title"):null;
+  if(t){tip.textContent=t.textContent;tip.classList.add("show");}
+  else tip.classList.remove("show");
+});
+document.addEventListener("mousemove",function(e){
+  if(!tip.classList.contains("show"))return;
+  var x=Math.min(e.clientX+14,window.innerWidth-330),y=e.clientY+16;
+  tip.style.left=Math.max(8,x)+"px";tip.style.top=y+"px";
+});
+/* reveal on scroll */
+var targets=document.querySelectorAll(".card,.kpi,.stat,.cards .card,main>h2,.wrap>h2,.pitch");
+if(reduced||!("IntersectionObserver" in window)){
+  targets.forEach(function(el){el.classList.add("in");});
+}else{
+  targets.forEach(function(el){el.classList.add("reveal");});
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}});
+  },{threshold:0.06});
+  targets.forEach(function(el){io.observe(el);});
+}
+/* keep enhancements applied when original scripts re-render tables */
+var busy=false;
+function refresh(){if(busy)return;busy=true;
+  wrapTables();makeSortable();applySearch();
+  applySlider();
+  busy=false;}
+refresh();applySlider();
+var mo=new MutationObserver(function(){mo.disconnect();refresh();mo.observe(document.body,{childList:true,subtree:true});});
+mo.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body></html>
