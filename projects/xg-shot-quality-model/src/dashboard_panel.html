@@ -1,0 +1,204 @@
+<!-- Shot explorer panel: JS mirror of src/insights.py (tiers, filters, insights).
+     SHOTS rows: [x,y,oof_xg,is_goal,player,team,body_part,shot_type,play_pattern] -->
+<style>
+.xpanel{background:linear-gradient(160deg,#16263f,#0f172a);border:1px solid #2b4562;border-radius:16px;padding:20px;margin:22px 0;color:#e8f1fb;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.xpanel h2{margin:.1em 0 .3em}.xpanel .xp-sub{color:#a9bdd6;margin:.2em 0 1em;max-width:72ch}
+.xp-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:14px 0;align-items:end}
+.xp-controls label{display:block;font-weight:650;font-size:.92rem}
+.xp-controls select{width:100%;min-height:44px;margin-top:5px;background:#0b1526;color:#e8f1fb;border:1px solid #3b5878;border-radius:10px;padding:9px 11px;font-size:1rem}
+.xp-btn{background:#38bdf8;color:#04263b;border:0;border-radius:10px;padding:11px 18px;font-weight:750;cursor:pointer;min-height:44px}
+.xp-btn:hover{filter:brightness(1.1)}
+.xpanel :focus-visible{outline:3px solid #facc15;outline-offset:2px}
+.xp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.xp-stat{background:#0b1526;border:1px solid #24405e;border-radius:12px;padding:12px}
+.xp-stat b{display:block;font-size:1.35rem;color:#38bdf8;font-variant-numeric:tabular-nums}
+.xp-stat span{color:#a9bdd6;font-size:.85rem}
+.xp-tablewrap{overflow-x:auto}.xpanel table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.xpanel th,.xpanel td{padding:7px 9px;border-bottom:1px solid #24405e;text-align:right}
+.xpanel th:first-child,.xpanel td:first-child{text-align:left}
+.xp-insights{padding-left:1.2em}.xp-insights li{margin:.45em 0;max-width:78ch}
+.xp-empty{background:#0b1526;border:1px dashed #3b5878;border-radius:12px;padding:16px}
+.xp-note{color:#a9bdd6;font-size:.92rem}
+@media(max-width:640px){.xpanel{padding:14px}}
+@media(prefers-reduced-motion:reduce){.xpanel *{transition:none!important;animation:none!important}}
+</style>
+<section class="xpanel" id="shot-explorer" aria-labelledby="shot-explorer-title">
+<h2 id="shot-explorer-title">Shot explorer — filter, tiers &amp; finishing</h2>
+<p class="xp-sub">Slice every shot by body part, situation and chance quality. The shot map
+above, the summary, the tier table, finishing leaders and insights all follow the same
+filter, so what you see is always one consistent subset.</p>
+<div class="xp-controls">
+<label for="xg-body">Body part
+<select id="xg-body"><option value="all">All</option><option>Right Foot</option>
+<option>Left Foot</option><option>Head</option><option>Other</option></select></label>
+<label for="xg-situation">Situation
+<select id="xg-situation"><option value="all">All situations</option>
+<option value="open play">Open play</option><option value="penalty">Penalty</option>
+<option value="free kick">Free kick</option><option value="from corner">From corner</option>
+<option value="counter-attack">Counter-attack</option>
+<option value="from throw-in">From throw-in</option></select></label>
+<label for="xg-band">Chance quality (xG band)
+<select id="xg-band"><option value="all">All xG</option>
+<option value="speculative (&lt;0.03)">Speculative (&lt;0.03)</option>
+<option value="low (0.03-0.07)">Low (0.03–0.07)</option>
+<option value="half (0.07-0.15)">Half chance (0.07–0.15)</option>
+<option value="good (0.15-0.35)">Good (0.15–0.35)</option>
+<option value="big (0.35+)">Big chance (0.35+)</option></select></label>
+<label for="xg-outcome">Outcome
+<select id="xg-outcome"><option value="all">All shots</option>
+<option value="goals">Goals only</option>
+<option value="non-goals">Non-goals</option></select></label>
+<button type="button" class="xp-btn" id="xg-reset">Reset filters</button>
+</div>
+<div id="xg-out" aria-live="polite"></div>
+<p class="xp-note">Finishing = goals − out-of-fold xG (min. 30 shots in the current filter).
+One season mixes finishing skill, goalkeeping faced and variance — a lens, not a ranking.</p>
+</section>
+<script>
+(function(){
+"use strict";
+/* Mirror of src/insights.py: TIERS / XG_BANDS / SITUATIONS */
+var TIERS=[["big chance",0.35],["good chance",0.15],["half chance",0.07],
+ ["low-quality",0.03],["speculative",0]];
+var BANDS={"all":[0,1.01],"speculative (<0.03)":[0,0.03],
+ "low (0.03-0.07)":[0.03,0.07],"half (0.07-0.15)":[0.07,0.15],
+ "good (0.15-0.35)":[0.15,0.35],"big (0.35+)":[0.35,1.01]};
+var SIT={"all":null,"open play":[7,["Open Play"]],"penalty":[7,["Penalty"]],
+ "free kick":[7,["Free Kick"]],"from corner":[8,["From Corner"]],
+ "counter-attack":[8,["From Counter"]],"from throw-in":[8,["From Throw In"]]};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function $(id){return document.getElementById(id);}
+var bodyEl=$("xg-body"),sitEl=$("xg-situation"),bandEl=$("xg-band"),
+ outEl=$("xg-outcome");
+function filtered(){var band=BANDS[bandEl.value]||BANDS.all,sit=SIT[sitEl.value];
+ return SHOTS.filter(function(r){
+  if(bodyEl.value!=="all"&&r[6]!==bodyEl.value)return false;
+  if(sit&&sit[1].indexOf(r[sit[0]])<0)return false;
+  if(outEl.value==="goals"&&!r[3])return false;
+  if(outEl.value==="non-goals"&&r[3])return false;
+  return r[2]>=band[0]&&r[2]<band[1];});}
+function summarise(rows){var goals=0,xg=0,big=0;
+ rows.forEach(function(r){goals+=r[3];xg+=r[2];if(r[2]>=0.35)big++;});
+ return{shots:rows.length,goals:goals,xg:xg,delta:goals-xg,
+  perShot:rows.length?xg/rows.length:null,
+  conv:rows.length?goals/rows.length:null,big:big};}
+function tierOf(xg){for(var i=0;i<TIERS.length;i++)
+ if(xg>=TIERS[i][1])return TIERS[i][0];return "speculative";}
+function finishing(rows,minShots){var by={};
+ rows.forEach(function(r){(by[r[4]]=by[r[4]]||[]).push(r);});
+ return Object.keys(by).filter(function(n){return by[n].length>=minShots;})
+  .map(function(n){var s=summarise(by[n]);
+   return{name:n,team:by[n][0][5],shots:s.shots,goals:s.goals,xg:s.xg,
+    delta:s.delta,perShot:s.perShot};})
+  .sort(function(a,b){return b.delta-a.delta;});}
+function insights(rows,s){if(!rows.length)return[];
+ var out=[s.shots.toLocaleString()+" shots produced "+s.goals+" goals from "+
+  s.xg.toFixed(1)+" xG ("+(s.delta>=0?"+":"")+s.delta.toFixed(1)+
+  " vs expectation, "+s.perShot.toFixed(3)+" xG/shot)."];
+ var big=rows.filter(function(r){return r[2]>=0.35;}),bs=summarise(big);
+ if(big.length&&s.goals)out.push("Big chances (xG ≥ 0.35) were "+
+  Math.round(100*big.length/rows.length)+"% of shots but "+
+  Math.round(100*bs.goals/s.goals)+"% of goals ("+bs.goals+"/"+big.length+
+  " converted) — chance quality, not volume, drives scoring.");
+ var heads=rows.filter(function(r){return r[6]==="Head";}),
+  feet=rows.filter(function(r){return r[6]==="Right Foot"||r[6]==="Left Foot";});
+ if(heads.length>=20&&feet.length>=20)out.push("Headers averaged "+
+  summarise(heads).perShot.toFixed(3)+" xG/shot vs "+
+  summarise(feet).perShot.toFixed(3)+" for footed shots — headed chances "+
+  "are typically harder, which raw shot counts hide.");
+ var table=finishing(rows,30);
+ if(table.length>=2){var best=table[0],worst=table[table.length-1];
+  out.push("Biggest finishing overperformance (min. 30 shots): "+best.name+" "+
+   (best.delta>=0?"+":"")+best.delta.toFixed(1)+" ("+best.goals+" goals, "+
+   best.xg.toFixed(1)+" xG); furthest below expectation: "+worst.name+" "+
+   (worst.delta>=0?"+":"")+worst.delta.toFixed(1)+". One season mixes "+
+   "finishing, goalkeeping faced and variance — treat it as a lens, "+
+   "not a skill ranking.");}
+ var pens=rows.filter(function(r){return r[7]==="Penalty";});
+ if(pens.length&&pens.length<rows.length)out.push("Excluding "+pens.length+
+  " penalties, xG/shot is "+summarise(rows.filter(function(r){
+   return r[7]!=="Penalty";})).perShot.toFixed(3)+
+  "; penalties flatter both volume and conversion if left in.");
+ return out;}
+function drawFiltered(rows){var pitch=document.getElementById("pitch");
+ if(!pitch)return;
+ var sx=function(y){return 40+y/80*560;},sy=function(x){return 520-(x-60)/60*480;};
+ var s='<rect x="40" y="40" width="560" height="480" fill="none" stroke="#e2e8f0" stroke-width="2"/>'+
+  '<rect x="'+sx(18)+'" y="40" width="'+(sx(62)-sx(18))+'" height="'+(sy(102)-40)+'" fill="none" stroke="#e2e8f0"/>'+
+  '<rect x="'+sx(30)+'" y="40" width="'+(sx(50)-sx(30))+'" height="'+(sy(114)-40)+'" fill="none" stroke="#e2e8f0"/>'+
+  '<rect x="'+sx(36)+'" y="28" width="'+(sx(44)-sx(36))+'" height="12" fill="#e2e8f0"/>'+
+  '<circle cx="'+sx(40)+'" cy="'+sy(108)+'" r="3" fill="#e2e8f0"/>'+
+  '<path d="M '+sx(30)+' '+sy(102)+' A 70 70 0 0 0 '+sx(50)+' '+sy(102)+'" fill="none" stroke="#e2e8f0"/>';
+ rows.forEach(function(r){if(r[0]<60)return;
+  var rad=2+9*Math.sqrt(r[2]);
+  s+='<circle cx="'+sx(r[1]).toFixed(1)+'" cy="'+sy(r[0]).toFixed(1)+
+   '" r="'+rad.toFixed(1)+'" fill="'+(r[3]?"#facc15":"#e2e8f0")+
+   '" fill-opacity="'+(r[3]?0.95:0.35)+'" stroke="'+(r[3]?"#713f12":"none")+
+   '"><title>'+esc(r[4])+" ("+esc(r[5])+") — xG "+r[2]+
+   (r[3]?", GOAL":"")+(r[6]?", "+esc(r[6]):"")+"</title></circle>";});
+ pitch.innerHTML=s;
+ pitch.setAttribute("aria-label","Shot map: "+rows.length+
+  " shots matching the current explorer filters");}
+function stat(v,label){return '<div class="xp-stat"><b>'+v+"</b><span>"+
+ label+"</span></div>";}
+function render(){var rows=filtered(),s=summarise(rows),out=$("xg-out");
+ drawFiltered(rows);
+ if(!rows.length){out.innerHTML='<div class="xp-empty" role="status"><strong>'+
+  'No shots match these filters.</strong><br>Try widening the xG band or '+
+  'resetting — e.g. there are almost no headed penalties in football.</div>';
+  return;}
+ var html='<div class="xp-stats">'+
+  stat(s.shots.toLocaleString(),"shots in filter")+
+  stat(s.goals,"goals")+
+  stat(s.xg.toFixed(1),"total xG (OOF)")+
+  stat((s.delta>=0?"+":"")+s.delta.toFixed(1),"goals − xG")+
+  stat(s.perShot.toFixed(3),"xG / shot")+
+  stat((100*s.conv).toFixed(1)+"%","conversion")+
+  stat(s.big,"big chances (0.35+)")+"</div>";
+ html+="<h3>Chance-quality tiers</h3><div class=\"xp-tablewrap\"><table>"+
+  "<thead><tr><th scope=\"col\">Tier</th><th scope=\"col\">Shots</th>"+
+  "<th scope=\"col\">Share</th><th scope=\"col\">Goals</th>"+
+  "<th scope=\"col\">xG</th><th scope=\"col\">Conversion</th></tr></thead><tbody>"+
+  TIERS.map(function(t){var sub=rows.filter(function(r){
+    return tierOf(r[2])===t[0];}),ss=summarise(sub);
+   return "<tr><td>"+t[0]+"</td><td>"+ss.shots+"</td><td>"+
+    (100*sub.length/rows.length).toFixed(1)+"%</td><td>"+ss.goals+
+    "</td><td>"+ss.xg.toFixed(1)+"</td><td>"+
+    (ss.conv===null?"—":(100*ss.conv).toFixed(1)+"%")+"</td></tr>";})
+   .join("")+"</tbody></table></div>";
+ var table=finishing(rows,30);
+ if(table.length){var show=table.slice(0,5).concat(
+   table.slice(-3).filter(function(r){return table.indexOf(r)>=5;}));
+  html+="<h3>Finishing over/under-performance (goals − xG)</h3>"+
+   "<div class=\"xp-tablewrap\"><table><thead><tr>"+
+   "<th scope=\"col\">Player</th><th scope=\"col\">Team</th>"+
+   "<th scope=\"col\">Shots</th><th scope=\"col\">Goals</th>"+
+   "<th scope=\"col\">xG</th><th scope=\"col\">Goals − xG</th>"+
+   "<th scope=\"col\">xG/shot</th></tr></thead><tbody>"+
+   show.map(function(r){return "<tr><td>"+esc(r.name)+"</td><td>"+
+    esc(r.team)+"</td><td>"+r.shots+"</td><td>"+r.goals+"</td><td>"+
+    r.xg.toFixed(1)+"</td><td>"+(r.delta>=0?"+":"")+r.delta.toFixed(1)+
+    "</td><td>"+r.perShot.toFixed(3)+"</td></tr>";}).join("")+
+   "</tbody></table></div>";
+ }else html+='<p class="xp-note">No player reaches 30 shots in this '+
+  'filter, so no finishing table — small samples would mislead.</p>';
+ html+="<h3>Insights from this slice</h3><ul class=\"xp-insights\">"+
+  insights(rows,s).map(function(t){return "<li>"+esc(t)+"</li>";}).join("")+
+  "</ul>";
+ out.innerHTML=html;
+}
+[bodyEl,sitEl,bandEl,outEl].forEach(function(el){
+ el.addEventListener("change",render);});
+$("xg-reset").addEventListener("click",function(){
+ bodyEl.value="all";sitEl.value="all";bandEl.value="all";outEl.value="all";
+ render();bodyEl.focus();});
+/* Keep the original All/Goals/Non-goals buttons in sync with this panel:
+   they set the outcome filter, then the panel redraws the map filtered. */
+document.querySelectorAll(".fbtn").forEach(function(b){
+ b.addEventListener("click",function(){
+  outEl.value=b.dataset.f==="goals"?"goals":
+   b.dataset.f==="nongoals"?"non-goals":"all";render();});});
+render();
+})();
+</script>

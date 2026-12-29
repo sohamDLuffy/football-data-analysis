@@ -8,6 +8,7 @@ player/team goals-vs-xG tables from out-of-fold predictions.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pandas as pd
 
@@ -32,10 +33,13 @@ def build_dashboard(metrics: dict, shots: pd.DataFrame,
     base_m = metrics["models"]["Baseline (train goal rate)"]
     meta = metrics["dataset"]
 
-    # --- shot map data (compact arrays: x, y, oof_xg, is_goal, player, team)
+    # --- shot map data (compact arrays: x, y, oof_xg, is_goal, player,
+    # team, body_part, shot_type, play_pattern -- last three power the
+    # shot-explorer filters in dashboard_panel.html / insights.py)
     shot_data = [
         [round(float(r.x), 1), round(float(r.y), 1), round(float(r.oof_xg), 3),
-         int(r.is_goal), r.player, r.team]
+         int(r.is_goal), r.player, r.team, r.body_part, r.shot_type,
+         r.play_pattern]
         for r in shots.itertuples()
     ]
     calib = metrics["calibration_test_best_model"]
@@ -108,9 +112,9 @@ def build_dashboard(metrics: dict, shots: pd.DataFrame,
 </header>
 <main>
  <h2>Shot map — every shot, sized by xG</h2>
- <p><button class="fbtn active" data-f="all">All shots</button>
- <button class="fbtn" data-f="goals">Goals only</button>
- <button class="fbtn" data-f="nongoals">Non-goals</button></p>
+ <p><button type="button" class="fbtn active" data-f="all" aria-pressed="true">All shots</button>
+ <button type="button" class="fbtn" data-f="goals" aria-pressed="false">Goals only</button>
+ <button type="button" class="fbtn" data-f="nongoals" aria-pressed="false">Non-goals</button></p>
  <svg id="pitch" viewBox="0 0 640 560" role="img" aria-label="Shot map"></svg>
  <p class="note">Attacking half, goal at top ({int((shots['x'] >= 60).sum()):,} of
  {len(shots):,} shots; {int((shots['x'] < 60).sum())} own-half efforts omitted from the map).
@@ -118,7 +122,7 @@ def build_dashboard(metrics: dict, shots: pd.DataFrame,
  <span style="color:#facc15">yellow = goal</span>, pale = no goal. Hover a dot for shooter.</p>
 
  <h2>Calibration — {best}, test set</h2>
- <div class="grid"><div><svg id="calib" class="cal" viewBox="0 0 480 420"></svg></div>
+ <div class="grid"><div><svg id="calib" class="cal" viewBox="0 0 480 420" role="img" aria-label="Calibration chart: mean predicted xG against observed goal rate"></svg></div>
  <div><p class="note">Shots grouped into 10 equal-count bins by predicted xG.
  Points on the diagonal = perfectly calibrated: when the model says 20%,
  about 20% of those shots become goals. ECE (expected calibration error)
@@ -169,7 +173,7 @@ function drawPitch(filter){{
 drawPitch('all');
 document.querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{{
   document.querySelectorAll('.fbtn').forEach(o=>o.classList.remove('active'));
-  b.classList.add('active'); drawPitch(b.dataset.f);
+  b.classList.add('active'); document.querySelectorAll('.fbtn').forEach(o=>o.setAttribute('aria-pressed', o===b)); drawPitch(b.dataset.f);
 }});
 // Calibration chart
 const cal=document.getElementById('calib');
@@ -187,4 +191,7 @@ for(const d of CALIB){{
 }}
 cal.innerHTML=c;
 </script></body></html>"""
-    return html
+    panel = (Path(__file__).parent / "dashboard_panel.html").read_text()
+    section, _, script = panel.partition("<script>")
+    return (html.replace("</main>", section + "</main>")
+                .replace("</body>", "<script>" + script + "</body>"))
