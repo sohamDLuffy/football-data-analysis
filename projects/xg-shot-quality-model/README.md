@@ -58,7 +58,9 @@ src/
   evaluate.py              # ROC-AUC / log loss / Brier / ECE, calibration
                            # table, player & team goals-vs-xG tables
   build_dashboard.py       # standalone dashboard.html (no external assets)
-tests/                     # 31 geometry / leakage / split / calibration tests
+  insights.py              # pure shot filters, chance tiers, finishing, insights
+  dashboard_panel.html     # shot-explorer panel fragment (inlined at build)
+tests/                     # 49 geometry / leakage / split / calibration / insights tests
 data/shots_clean.csv       # 9,908 shots + engineered features + oof_xg
 data/test_predictions.csv  # held-out test shots with best-model xG
 metrics.json               # every number in this README, machine-readable
@@ -184,6 +186,21 @@ filterable shot map of all attacking-half shots sized by OOF xG,
 calibration curve for the best model, model comparison table, and
 player/team goals-vs-xG tables.
 
+The **Shot explorer** section (nav-linked, under the shot map) slices
+all 9,908 shots by body part, situation (open play / penalty / free
+kick / from corner / counter-attack / throw-in), chance-quality xG
+band and outcome. One filter drives everything consistently: the shot
+map redraws with the subset, alongside summary stats (shots, goals,
+xG, goals−xG, xG/shot, conversion, big chances), a chance-tier table
+(big ≥0.35, good 0.15–0.35, half 0.07–0.15, low 0.03–0.07,
+speculative <0.03), a finishing over/under-performance table
+(goals−xG, min. 30 shots in-filter so cameos cannot top it), and
+plain-English insights computed from the current slice. Empty filter
+combinations show an explicit empty state with a reset, never a blank
+chart. For scale: big chances were only 466 of 9,908 shots but
+produced 246 of 988 goals. The logic lives in `src/insights.py` as
+pure functions and is mirrored exactly by the dashboard JavaScript.
+
 ## Design & UX
 
 The [standalone dashboard](dashboard.html) uses the portfolio's dark premium
@@ -211,7 +228,7 @@ python run_pipeline.py               # fetch 380 matches, train, evaluate,
                                      # write CSVs, metrics.json, dashboard
 python run_pipeline.py --skip-fetch  # reuse data/shots_clean.csv (~90 s)
 python run_pipeline.py --limit-matches 20   # smoke test
-python -m pytest tests/ -q           # 31 geometry/leakage/split/calibration tests
+python -m pytest tests/ -q           # 49 tests incl. filters/tiers/finishing/insights
 ```
 
 The full run downloads ~1.1 GB of event JSON in parallel and took

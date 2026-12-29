@@ -1,0 +1,219 @@
+<!-- Scout panel: JS mirror of src/scouting.py (role templates, shortlist, export).
+     Neighbour rows carry radar[8] so role-fit works for lookalikes too. -->
+<style>
+.xpanel{background:linear-gradient(160deg,#14213a,#0b1220);border:1px solid #2a3d63;border-radius:16px;padding:20px;margin:22px 0;color:#e9eff9;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.xpanel h2{margin:.1em 0 .3em}.xpanel .xp-sub{color:#a7b6cf;margin:.2em 0 1em;max-width:74ch}
+.xp-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:14px 0;align-items:end}
+.xp-controls label{display:block;font-weight:650;font-size:.92rem}
+.xp-controls select{width:100%;min-height:44px;margin-top:5px;background:#0a1428;color:#e9eff9;border:1px solid #3a517a;border-radius:10px;padding:9px 11px;font-size:1rem}
+.xp-controls input[type=range]{width:100%;min-height:44px;accent-color:#f59e0b;cursor:pointer}
+.xp-controls output{display:block;color:#fbbf24;font-variant-numeric:tabular-nums}
+.xp-btn{background:#f59e0b;color:#2a1a02;border:0;border-radius:10px;padding:11px 16px;font-weight:750;cursor:pointer;min-height:44px;margin:4px 8px 4px 0}
+.xp-btn.secondary{background:#1c2c4d;color:#e9eff9;border:1px solid #3a517a}
+.xp-btn:hover{filter:brightness(1.1)}.xp-btn[disabled]{opacity:.45;cursor:not-allowed}
+.xpanel :focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.xp-tablewrap{overflow-x:auto}.xpanel table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.xpanel th,.xpanel td{padding:7px 9px;border-bottom:1px solid #24365a;text-align:left;vertical-align:middle}
+.xp-add{background:#1c2c4d;color:#fbbf24;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;min-height:40px;white-space:nowrap}
+.xp-add[disabled]{opacity:.5;cursor:default}
+.xp-empty{background:#0a1428;border:1px dashed #3a517a;border-radius:12px;padding:16px}
+.xp-note{color:#a7b6cf;font-size:.92rem}.xp-fit{font-weight:800;color:#fbbf24}
+.xp-shortlist{list-style:none;padding:0;margin:.6em 0}
+.xp-shortlist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #24365a}
+@media(max-width:640px){.xpanel{padding:14px}.xpanel th,.xpanel td{padding:6px}}
+@media(prefers-reduced-motion:reduce){.xpanel *{transition:none!important;animation:none!important}}
+</style>
+<section class="xpanel" id="scout-shortlist" aria-labelledby="scout-title">
+<h2 id="scout-title">Scout shortlist — role-fit, value filters &amp; export</h2>
+<p class="xp-sub">Filter the selected player's lookalikes by price, minutes and role-fit,
+add the interesting ones to a shortlist, compare the two explorer players axis-by-axis,
+then export CSV/JSON for your own notes. No age field exists in the FPL snapshot, so
+value uses price and points-per-£m — labelled honestly, not dressed up as age.</p>
+<div class="xp-controls">
+<label for="sc-role">Role template
+<select id="sc-role">
+<option>Penalty-box finisher</option><option>Creator / playmaker</option>
+<option>All-round attacker</option><option>Defensive anchor</option>
+<option>Clean-sheet defender</option><option>Shot-stopper (GKP)</option>
+</select></label>
+<label for="sc-max-price">Max price (£m)
+<input id="sc-max-price" type="range" min="4" max="16" step="0.5" value="16">
+<output id="sc-max-price-out" for="sc-max-price">£16.0m (no limit)</output></label>
+<label for="sc-min-minutes">Min. minutes
+<select id="sc-min-minutes"><option value="0">Any</option>
+<option value="700">700+</option><option value="1000">1,000+</option>
+<option value="1300">1,300+</option></select></label>
+<label for="sc-min-fit">Min. role-fit (0–100)
+<input id="sc-min-fit" type="range" min="0" max="90" step="5" value="0">
+<output id="sc-min-fit-out" for="sc-min-fit">0 (no limit)</output></label>
+</div>
+<div id="sc-out" aria-live="polite"></div>
+<h3>Your shortlist <span id="sc-count" class="xp-note"></span></h3>
+<div id="sc-list" aria-live="polite"></div>
+<p>
+<button type="button" class="xp-btn" id="sc-export-csv">Export CSV</button>
+<button type="button" class="xp-btn secondary" id="sc-export-json">Export JSON</button>
+<button type="button" class="xp-btn secondary" id="sc-clear">Clear shortlist</button>
+</p>
+<p class="xp-note">Role-fit is a weighted mean of within-position radar percentiles
+(80 ≈ 80th-percentile profile for that role). Similarity is profile shape, not quality —
+check minutes and price before shortlisting a cheap lookalike.</p>
+</section>
+<script>
+(function(){
+"use strict";
+/* Mirror of src/scouting.py: ROLE_TEMPLATES / Shortlist / compare_players */
+var ROLES={
+ "Penalty-box finisher":{"Finishing":0.40,"Output":0.25,"Influence":0.15,"Bonus":0.10,"Availability":0.10},
+ "Creator / playmaker":{"Creation":0.40,"Influence":0.20,"Output":0.20,"Bonus":0.10,"Availability":0.10},
+ "All-round attacker":{"Finishing":0.25,"Creation":0.25,"Output":0.25,"Influence":0.15,"Availability":0.10},
+ "Defensive anchor":{"Defensive actions":0.35,"Solidity":0.35,"Influence":0.15,"Availability":0.15},
+ "Clean-sheet defender":{"Solidity":0.40,"Defensive actions":0.20,"Bonus":0.15,"Availability":0.15,"Influence":0.10},
+ "Shot-stopper (GKP)":{"Solidity":0.30,"Influence":0.25,"Bonus":0.20,"Availability":0.25}};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function $(id){return document.getElementById(id);}
+var roleEl=$("sc-role"),priceEl=$("sc-max-price"),minsEl=$("sc-min-minutes"),
+ fitEl=$("sc-min-fit");
+function roleFit(p,role){if(!p.radar)return null;var w=ROLES[role],score=0,
+ drivers=[];
+ Object.keys(w).forEach(function(axis){var v=p.radar[AXES.indexOf(axis)];
+  score+=v*w[axis];drivers.push({axis:axis,percentile:v});});
+ drivers.sort(function(a,b){return b.percentile-a.percentile;});
+ return{score:Math.round(score*10)/10,
+  band:score>=80?"elite fit":score>=65?"strong fit":
+   score>=50?"workable fit":"poor fit",
+  drivers:drivers,weakest:drivers[drivers.length-1]};}
+function valuePerM(p){return p.price>0?
+ Math.round(1000*p.points_per90/p.price)/1000:null;}
+/* Shortlist identity is name+team (web names repeat across teams) */
+var shortlist=[];
+try{shortlist=JSON.parse(localStorage.getItem("scout-shortlist")||"[]");
+ if(!Array.isArray(shortlist))shortlist=[];}catch(e){shortlist=[];}
+function save(){try{localStorage.setItem("scout-shortlist",
+ JSON.stringify(shortlist));}catch(e){/* file:// may block storage */}}
+function key(p){return p.name+"|"+p.team;}
+function inList(p){return shortlist.some(function(x){return key(x)===key(p);});}
+function addToList(p,similarity){if(inList(p))return false;
+ var fit=roleFit(p,roleEl.value);
+ shortlist.push({name:p.name,team:p.team,position:p.position,
+  price:p.price,minutes:p.minutes,points_per90:p.points_per90,
+  similarity:(similarity===undefined?null:similarity),
+  archetype:p.archetype||"",role:roleEl.value,
+  role_fit:fit?fit.score:null,value_per_million:valuePerM(p)});
+ save();renderList();render();return true;}
+function renderList(){var el=$("sc-list");
+ $("sc-count").textContent=shortlist.length?
+  "("+shortlist.length+" player"+(shortlist.length>1?"s":"")+")":"";
+ $("sc-export-csv").disabled=!shortlist.length;
+ $("sc-export-json").disabled=!shortlist.length;
+ $("sc-clear").disabled=!shortlist.length;
+ if(!shortlist.length){el.innerHTML='<div class="xp-empty" role="status">'+
+  'Shortlist is empty. Use “+ Shortlist” on a lookalike below — it is '+
+  'saved in this browser and exportable as CSV/JSON.</div>';return;}
+ el.innerHTML='<ul class="xp-shortlist">'+shortlist.map(function(p,i){
+  return "<li><span><strong>"+esc(p.name)+"</strong> ("+esc(p.team)+", "+
+   esc(p.position)+") · £"+(+p.price).toFixed(1)+"m · "+p.minutes+" mins · "+
+   (+p.points_per90).toFixed(2)+"/90"+
+   (p.similarity!==null&&p.similarity!==undefined?
+    " · sim "+(+p.similarity).toFixed(3):"")+
+   (p.role_fit!==null?" · "+esc(p.role)+" fit "+
+    '<span class="xp-fit">'+p.role_fit+"</span>":"")+
+   "</span><button type=\"button\" class=\"xp-add\" data-remove=\""+i+
+   "\" aria-label=\"Remove "+esc(p.name)+" from shortlist\">Remove</button></li>";
+ }).join("")+"</ul>";
+ el.querySelectorAll("[data-remove]").forEach(function(b){
+  b.addEventListener("click",function(){
+   shortlist.splice(+b.dataset.remove,1);save();renderList();render();});});
+}
+function download(filename,text,type){var blob=new Blob([text],{type:type}),
+ url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+ a.remove();setTimeout(function(){URL.revokeObjectURL(url);},500);}
+function toCSV(){var fields=["name","team","position","price","minutes",
+ "points_per90","similarity","archetype","role_fit","value_per_million","role"];
+ function cell(v){if(v===null||v===undefined)return "";
+  v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+ return fields.join(",")+"\n"+shortlist.map(function(p){
+  return fields.map(function(f){return cell(p[f]);}).join(",");}).join("\n");}
+function render(){
+ $("sc-max-price-out").textContent="£"+(+priceEl.value).toFixed(1)+"m"+
+  (+priceEl.value>=16?" (no limit)":"");
+ $("sc-min-fit-out").textContent=fitEl.value+
+  (+fitEl.value===0?" (no limit)":"");
+ var a=PLAYERS[selA.value],b=selB.value>=0?PLAYERS[selB.value]:null,
+  role=roleEl.value,fitA=roleFit(a,role);
+ var rows=a.neighbours.map(function(n){
+   return{p:n,fit:roleFit(n,role)};})
+  .filter(function(r){return r.p.price<=+priceEl.value&&
+   r.p.minutes>=+minsEl.value&&
+   (+fitEl.value===0||(r.fit&&r.fit.score>=+fitEl.value));});
+ var html="<p><strong>"+esc(a.name)+"</strong> as <strong>"+esc(role)+
+  '</strong>: <span class="xp-fit">'+fitA.score+"/100 ("+fitA.band+
+  ")</span> — strongest: "+esc(fitA.drivers[0].axis)+" ("+
+  fitA.drivers[0].percentile+"), weakest: "+esc(fitA.weakest.axis)+" ("+
+  fitA.weakest.percentile+"). Value: "+valuePerM(a)+" pts/90 per £m. "+
+  '<button type="button" class="xp-add" id="sc-add-a"'+
+  (inList(a)?" disabled":"")+">"+(inList(a)?"Shortlisted ✓":
+  "+ Shortlist "+esc(a.name))+"</button></p>";
+ html+="<h3>Lookalikes passing your filters ("+rows.length+" of "+
+  a.neighbours.length+")</h3>";
+ if(!rows.length)html+='<div class="xp-empty" role="status">No lookalike '+
+  'passes all filters. Loosen price/minutes/role-fit — cheap, nailed-on, '+
+  'elite-fit lookalikes are rare for a reason.</div>';
+ else html+="<div class=\"xp-tablewrap\"><table><thead><tr>"+
+  "<th scope=\"col\">Player</th><th scope=\"col\">Team</th>"+
+  "<th scope=\"col\">Price</th><th scope=\"col\">Minutes</th>"+
+  "<th scope=\"col\">Similarity</th><th scope=\"col\">Pts/90</th>"+
+  "<th scope=\"col\">Pts/90 per £m</th><th scope=\"col\">Role-fit</th>"+
+  "<th scope=\"col\">Shortlist</th></tr></thead><tbody>"+
+  rows.map(function(r,i){var n=r.p;
+   return "<tr><td>"+esc(n.name)+"</td><td>"+esc(n.team)+"</td><td>£"+
+    n.price.toFixed(1)+"m</td><td>"+n.minutes+"</td><td>"+
+    n.similarity.toFixed(3)+"</td><td>"+n.points_per90.toFixed(2)+
+    "</td><td>"+valuePerM(n)+"</td><td>"+
+    (r.fit?'<span class="xp-fit">'+r.fit.score+"</span>":"—")+
+    '</td><td><button type="button" class="xp-add" data-add="'+i+'"'+
+    (inList(n)?" disabled":"")+">"+(inList(n)?"Added ✓":"+ Shortlist")+
+    "</button></td></tr>";}).join("")+"</tbody></table></div>";
+ if(b){var fitB=roleFit(b,role);
+  html+="<h3>Comparison: "+esc(a.name)+" vs "+esc(b.name)+"</h3>"+
+   '<p class="xp-note">'+(a.position===b.position?
+    "Same-position percentiles: like-for-like comparison.":
+    "Percentiles are within position, so cross-position radar gaps are "+
+    "not like-for-like.")+" Price delta "+(a.price-b.price>=0?"+":"")+
+   "£"+(a.price-b.price).toFixed(1)+"m · pts/90 delta "+
+   (a.points_per90-b.points_per90>=0?"+":"")+
+   (a.points_per90-b.points_per90).toFixed(2)+" · "+esc(role)+" fit "+
+   fitA.score+" vs "+fitB.score+".</p>"+
+   "<div class=\"xp-tablewrap\"><table><thead><tr>"+
+   "<th scope=\"col\">Radar axis</th><th scope=\"col\">"+esc(a.name)+
+   "</th><th scope=\"col\">"+esc(b.name)+"</th>"+
+   "<th scope=\"col\">Delta</th><th scope=\"col\">Leader</th></tr></thead>"+
+   "<tbody>"+AXES.map(function(axis,i){var d=a.radar[i]-b.radar[i];
+    return "<tr><td>"+esc(axis)+"</td><td>"+a.radar[i]+"</td><td>"+
+     b.radar[i]+"</td><td>"+(d>=0?"+":"")+d.toFixed(1)+"</td><td>"+
+     esc(d>0?a.name:d<0?b.name:"tied")+"</td></tr>";}).join("")+
+   "</tbody></table></div>";
+ }else html+='<p class="xp-note">Pick a second player in “Compare with” '+
+  'above to see the axis-by-axis comparison table here.</p>';
+ $("sc-out").innerHTML=html;
+ var addA=$("sc-add-a");
+ if(addA)addA.addEventListener("click",function(){addToList(a);});
+ $("sc-out").querySelectorAll("[data-add]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   var n=rows[+btn.dataset.add].p;addToList(n,n.similarity);});});
+}
+[roleEl,minsEl].forEach(function(el){el.addEventListener("change",render);});
+[priceEl,fitEl].forEach(function(el){el.addEventListener("input",render);});
+selA.addEventListener("change",render);selB.addEventListener("change",render);
+$("sc-export-csv").addEventListener("click",function(){
+ download("scout-shortlist.csv",toCSV(),"text/csv");});
+$("sc-export-json").addEventListener("click",function(){
+ download("scout-shortlist.json",JSON.stringify(shortlist,null,2),
+  "application/json");});
+$("sc-clear").addEventListener("click",function(){
+ shortlist=[];save();renderList();render();roleEl.focus();});
+renderList();render();
+})();
+</script>

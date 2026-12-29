@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import json
+from pathlib import Path
 
 import pandas as pd
 
@@ -78,6 +79,8 @@ def _explorer_payload(df: pd.DataFrame, x_scaled, top_n: int = 80) -> list[dict]
                 "name": n.name, "team": n.team, "position": n.position,
                 "price": round(float(n.price), 1), "minutes": int(n.minutes),
                 "points_per90": round(float(n.points_per90), 2),
+                # radar lets the scout panel role-fit lookalikes too
+                "radar": [round(float(getattr(n, c)), 1) for c in RADAR_COLS],
                 "similarity": round(float(n.similarity), 3),
                 "archetype": n.archetype,
             } for n in neighbours.itertuples()],
@@ -128,7 +131,7 @@ def render_dashboard(df: pd.DataFrame, metrics: dict, x_scaled) -> str:
                              f'<td>{n["points_per90"]:.2f}</td></tr>')
 
     var = metrics["pca"]["explained_variance_ratio"]
-    return f"""<!DOCTYPE html>
+    html_doc = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player Similarity &amp; Scouting Engine — Soham Dhuri</title>
@@ -169,10 +172,10 @@ and where are the cheaper lookalikes? Built from the official FPL API.</p>
 <h2>Similarity explorer — top {len(payload)} players by points</h2>
 <p class="muted">Radar axes are position percentiles (100 = best in position; conceded/cards inverted).
 Pick a second player to overlay. Neighbours are same-position only.</p>
-<p><label>Player <select id="playerA"></select></label>
-   <label>Compare with <select id="playerB"></select></label></p>
+<p><label for="playerA">Player <select id="playerA"></select></label>
+   <label for="playerB">Compare with <select id="playerB"></select></label></p>
 <div class="explorer">
- <div><svg id="radar" viewBox="0 0 460 430" role="img" aria-label="Percentile radar chart"></svg>
+ <div><svg id="radar" viewBox="0 0 460 430" role="img" aria-label="Percentile radar chart comparing selected players"></svg>
       <p id="playerMeta" class="muted"></p></div>
  <div><h3 id="neighbourTitle"></h3>
       <table><thead><tr><th>Player</th><th>Team</th><th>Price</th><th>Minutes</th><th>Similarity</th><th>Pts/90</th><th>Archetype</th></tr></thead>
@@ -252,3 +255,7 @@ function render(){{
 }}
 selA.addEventListener('change',render); selB.addEventListener('change',render); render();
 </script></body></html>"""
+    panel = (Path(__file__).parent / "dashboard_panel.html").read_text()
+    section, _, script = panel.partition("<script>")
+    return (html_doc.replace("</main>", section + "</main>")
+                    .replace("</body>", "<script>" + script + "</body>"))
