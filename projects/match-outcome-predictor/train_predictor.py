@@ -272,7 +272,11 @@ def make_dashboard(metrics, pred_df, team_state, lr_params):
             "team_state": {t: team_state[t] for t in recent},
             "lr": lr_params,
             "predictions": pred_df.round(3).astype(str).values.tolist()}
-    html = DASHBOARD.replace("__DATA__", json.dumps(data))
+    panel = (BASE / "whatif_panel.html").read_text()
+    section, _, script = panel.partition("<script>")
+    html = (DASHBOARD.replace("__DATA__", json.dumps(data))
+            .replace("</main>", section + "</main>")
+            .replace("</body>", "<script>" + script + "</body>"))
     (BASE / "predictor_dashboard.html").write_text(html)
 
 
@@ -294,9 +298,9 @@ button{background:#00ff85;border:0;font-weight:700;cursor:pointer}.muted{color:#
 <p>Python + Machine Learning · Home / Draw / Away probabilities · Portfolio project by Soham Dhuri</p></header>
 <main>
 <div class="card"><h2>Try a fixture</h2>
-<select id="home"></select> vs <select id="away"></select>
-<button onclick="predict()">Predict</button>
-<div id="out" style="margin-top:14px"></div>
+<label for="home">Home team</label> <select id="home"></select> vs <label for="away">Away team</label> <select id="away"></select>
+<button type="button" onclick="predict()">Predict</button>
+<div id="out" style="margin-top:14px" aria-live="polite"></div>
 <p class="muted">Interactive picker uses embedded team Elo/form ratings with the trained logistic-regression
 coefficients (approximation of the full pipeline, rest days = equal). Not betting advice.</p></div>
 <div class="card"><h2>Model comparison (test season)</h2><div id="models"></div><p class="muted" id="meta"></p></div>

@@ -3,6 +3,10 @@ sensitivity scenarios -> write optimal_squad.csv, players_scored.csv,
 metrics.json and dashboard.html next to the project root.
 
 Usage:  python -m src.main [--budget 100.0] [--horizon 4]
+        python -m src.main --lock Haaland --ban "B.Fernandes" \
+            --captain Haaland --formation 3-5-2 --free-transfers 2 --bank 1.5
+Names match web_name exactly (case-insensitive); unknown/ambiguous names
+are a clear error, never a silent ignore.
 """
 from __future__ import annotations
 
@@ -15,6 +19,7 @@ from . import data as data_mod
 from .dashboard import render_dashboard
 from .model import HORIZON, eligible_pool, score_players
 from .optimiser import solve_greedy, solve_ilp, validate_solution
+from .planner import captain_ranking, chip_planner, compare_scenarios
 
 ROOT = Path(__file__).resolve().parent.parent
 SQUAD_COLUMNS = ["name", "full_name", "team", "position", "role", "bench_order",
@@ -35,7 +40,25 @@ def _summary(sol: dict) -> dict:
                                 "xi_plus_captain_xpts_next_gw")}
 
 
-def run(budget: float = 100.0, horizon: int = HORIZON) -> dict:
+def resolve_names(pool: list[dict], names) -> set[int]:
+    """Resolve player web_names to ids; ValueError if unknown/ambiguous."""
+    ids = set()
+    for name in names or []:
+        matches = [p for p in pool if p["name"].lower() == str(name).strip().lower()]
+        if not matches:
+            raise ValueError(f"no eligible player named {name!r} "
+                             "(check spelling / availability / minutes)")
+        if len(matches) > 1:
+            raise ValueError(f"name {name!r} is ambiguous: "
+                             + ", ".join(f"{m['name']} ({m['team']})" for m in matches))
+        ids.add(matches[0]["id"])
+    return ids
+
+
+def run(budget: float = 100.0, horizon: int = HORIZON, lock_names=None,
+        ban_names=None, captain_name: str | None = None,
+        formation: str | None = None, free_transfers: int = 1,
+        bank_m: float | None = None) -> dict:
     live = data_mod.fetch_live()
     bootstrap, fixtures = live["bootstrap"], live["fixtures"]
     current_gw, next_gw = data_mod.current_and_next_gw(bootstrap)
@@ -45,18 +68,29 @@ def run(budget: float = 100.0, horizon: int = HORIZON) -> dict:
     players = score_players(bootstrap, fixtures, next_gw, horizon)
     pool = eligible_pool(players)
 
-    optimal = solve_ilp(pool, budget=budget)
-    greedy = solve_greedy(pool, budget=budget)
+    lock_ids = resolve_names(pool, lock_names)
+    ban_ids = resolve_names(pool, ban_names)
+    captain_id = (next(iter(resolve_names(pool, [captain_name])))
+                  if captain_name else None)
+    optimal = solve_ilp(pool, budget=budget, lock_ids=lock_ids,
+                        ban_ids=ban_ids, captain_id=captain_id,
+                        formation=formation)
+    greedy = solve_greedy(pool, budget=budget, lock_ids=lock_ids,
+                          ban_ids=ban_ids, captain_id=captain_id,
+                          formation=formation)
     haaland = next((p for p in pool if p["name"] == "Haaland"), None)
+    constraints = dict(lock_ids=lock_ids, ban_ids=ban_ids,
+                       captain_id=captain_id, formation=formation)
     scenario_defs = [
-        ("Budget £95.0m", dict(budget=95.0)),
-        (f"Base £{budget:.1f}m", dict(budget=budget)),
-        ("Budget £105.0m", dict(budget=105.0)),
-        ("No premium (£12.0m+ excluded)", dict(budget=budget, max_price=11.9)),
+        ("Budget £95.0m", dict(budget=95.0, **constraints)),
+        (f"Base £{budget:.1f}m", dict(budget=budget, **constraints)),
+        ("Budget £105.0m", dict(budget=105.0, **constraints)),
+        ("No premium (£12.0m+ excluded)",
+         dict(budget=budget, max_price=11.9, **constraints)),
     ]
-    if haaland:
-        scenario_defs.append(("No Haaland", dict(budget=budget,
-                                                 exclude_ids={haaland["id"]})))
+    if haaland and haaland["id"] not in lock_ids and captain_id != haaland["id"]:
+        scenario_defs.append(("No Haaland", dict(
+            budget=budget, exclude_ids={haaland["id"]}, **constraints)))
     scenarios = []
     for label, kwargs in scenario_defs:
         sol = optimal if label.startswith("Base") else solve_ilp(pool, **kwargs)
@@ -97,6 +131,17 @@ def run(budget: float = 100.0, horizon: int = HORIZON) -> dict:
             "optimal_violations": validate_solution(optimal),
             "greedy_violations": validate_solution(greedy),
         },
+        "planner": {
+            "constraints": {"locked": sorted(lock_names or []),
+                            "banned": sorted(ban_names or []),
+                            "captain": captain_name, "formation": formation},
+            "captain_ranking": captain_ranking(optimal["squad"]),
+            "chip_advice": chip_planner(
+                optimal["squad"], free_transfers=free_transfers,
+                bank_m=(round(budget - optimal["cost"], 1)
+                        if bank_m is None else bank_m)),
+            "scenario_comparison": compare_scenarios(scenarios),
+        },
         "optimal_squad": [{k: p[k] for k in SQUAD_COLUMNS}
                           for p in optimal["squad"]],
     }
@@ -112,7 +157,8 @@ def run(budget: float = 100.0, horizon: int = HORIZON) -> dict:
         writer.writerows({k: p[k] for k in SCORED_COLUMNS} for p in players)
     (ROOT / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     (ROOT / "dashboard.html").write_text(
-        render_dashboard(meta, optimal, greedy, scenarios))
+        render_dashboard(meta, optimal, greedy, scenarios, pool=pool,
+                         planner_data=metrics["planner"]))
     return metrics
 
 
@@ -120,8 +166,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--budget", type=float, default=100.0)
     parser.add_argument("--horizon", type=int, default=HORIZON)
+    parser.add_argument("--lock", action="append", default=[],
+                        metavar="NAME", help="player who must be in the 15 (repeatable)")
+    parser.add_argument("--ban", action="append", default=[],
+                        metavar="NAME", help="player who must not be picked (repeatable)")
+    parser.add_argument("--captain", metavar="NAME",
+                        help="force this player as captain")
+    parser.add_argument("--formation", metavar="D-M-F",
+                        help="force XI formation, e.g. 3-5-2")
+    parser.add_argument("--free-transfers", type=int, default=1)
+    parser.add_argument("--bank", type=float, default=None,
+                        help="bank in £m for chip advice (default: unspent budget)")
     args = parser.parse_args()
-    m = run(args.budget, args.horizon)
+    m = run(args.budget, args.horizon, lock_names=args.lock,
+            ban_names=args.ban, captain_name=args.captain,
+            formation=args.formation, free_transfers=args.free_transfers,
+            bank_m=args.bank)
     meta, opt, grd = m["meta"], m["optimal"], m["greedy"]
     print(f"Data {meta['retrieved_at']} | current GW{meta['current_gw']} | "
           f"optimising GW{meta['next_gw']}-{meta['horizon_end_gw']} | "
@@ -145,6 +205,9 @@ def main() -> None:
         print(f"  scenario {s['label']:32} cost £{s['cost']:5.1f}m "
               f"{s['formation']} cap {s['captain']:16} objective "
               f"{s['objective_xpts']:.2f}")
+    for advice in m["planner"]["chip_advice"]:
+        print(f"  chip {advice['chip']:15} {advice['verdict']:11} "
+              f"score {advice['score']:3} - {'; '.join(advice['reasons'])}")
     print("Constraints: optimal violations "
           f"{m['constraint_validation']['optimal_violations']}, greedy "
           f"{m['constraint_validation']['greedy_violations']}")

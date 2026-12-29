@@ -44,6 +44,8 @@ src/
   features.py     per-90 engineering, position percentiles, radar axes
   model.py        winsorise + StandardScaler, PCA, KMeans k-selection, archetype naming
   similarity.py   name lookup (accent-insensitive), cosine nearest neighbours
+  scouting.py     pure role-fit, value filters, comparison, shortlist + export
+  dashboard_panel.html  scout-shortlist panel fragment (inlined at build)
   dashboard.py    standalone dashboard.html (SVG scatter + radar explorer)
   report.py       renders this README from metrics.json (numbers can't drift)
   build.py        end-to-end pipeline: fetch -> features -> model -> outputs
@@ -204,6 +206,30 @@ CDN): similarity explorer for the top 80 players by points
 scatter for all 293 pooled players, archetype cards, k-selection table
 and the Haaland worked example.
 
+The **Scout shortlist** section (nav-linked, under the explorer) turns
+lookalikes into a working shortlist:
+
+- **Role-fit scoring** against six transparent templates (penalty-box
+  finisher, creator/playmaker, all-round attacker, defensive anchor,
+  clean-sheet defender, shot-stopper): a weighted mean of
+  within-position radar percentiles, so 80 ≈ an 80th-percentile
+  profile for that role, with strongest/weakest drivers named
+  (Haaland scores 97.9 as a penalty-box finisher).
+- **Value filters** on the neighbour list: max price, min. minutes,
+  min. role-fit, plus points/90 per £m. There is no age field in the
+  FPL snapshot, so value is price-based and labelled as such.
+- **Shortlist** add/remove/clear (de-duplicated by name+team, since
+  web names repeat), persisted in the browser, with **CSV/JSON
+  export**; export buttons disable while the list is empty.
+- **Comparison table** for the two explorer players: axis-by-axis
+  radar deltas and leaders, price/pts-per-90 deltas, and a warning
+  when percentiles are cross-position (not like-for-like).
+
+The logic lives in `src/scouting.py` as pure functions on plain player
+dicts and is mirrored exactly by the dashboard JavaScript; neighbour
+rows in the payload now carry their radar profile so lookalikes can be
+role-fitted too.
+
 ## Design & UX
 
 The [standalone dashboard](dashboard.html) follows the portfolio's dark
@@ -237,7 +263,7 @@ python src/find_similar.py "Haaland" --top 10
 python src/find_similar.py "B.Fernandes" --top 5 --max-price 7.5
 python src/find_similar.py "Gabriel" --all-positions --json
 
-python -m unittest discover -s tests -v
+python -m pytest tests -q   # 52 tests incl. role-fit/shortlist/export
 ```
 
 `find_similar.py` works offline from `players_features.csv`; re-run

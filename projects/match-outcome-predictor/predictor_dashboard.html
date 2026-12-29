@@ -241,7 +241,7 @@ svg circle:hover{stroke:var(--ink);stroke-width:1.6}
 </style></head><body data-project="predictor" data-density="comfortable" data-redesign="2026-12-27"><a class="skip" href="#main">Skip to content</a>
 <div class="topbar"><nav class="topnav" aria-label="Dashboard sections">
 <a class="brand" href="#main"><span class="ball" aria-hidden="true">⚽</span><span>Match Outcome Predictor<small>Soham Dhuri · Football Analytics</small></span></a>
-<div class="navlinks"><a href="#try-a-fixture">Try a fixture</a><a href="#model-comparison">Models</a><a href="#feature-importance">Features</a><a href="#methodology">Methodology</a><a href="#test-predictions">Predictions</a></div>
+<div class="navlinks"><a href="#try-a-fixture">Try a fixture</a><a href="#model-comparison">Models</a><a href="#feature-importance">Features</a><a href="#methodology">Methodology</a><a href="#test-predictions">Predictions</a><a href="#what-if">What-if</a></div>
 <div class="searchbox"><label for="dash-search">Search</label><input id="dash-search" type="search" placeholder="Filter tables…" autocomplete="off"></div>
 </nav>
 <div class="toolbar">
@@ -258,7 +258,54 @@ svg circle:hover{stroke:var(--ink);stroke-width:1.6}
 <div id="out" aria-live="polite"></div>
 <p class="muted">Interactive picker uses embedded team Elo/form ratings with the trained logistic-regression
 coefficients (approximation of the full pipeline, rest days = equal). Not betting advice.</p></div>
-<div class="card"><h2 id="model-comparison">Model comparison (test season)</h2><div id="models"></div><p class="muted" id="meta"></p></div>
+<div class="card"><!-- What-if panel: JS mirror of whatif.py (ranges, confidence, calibration) -->
+<style>
+.xpanel{background:linear-gradient(160deg,#171c3d,#10142e);border:1px solid #2e3866;border-radius:16px;padding:20px;margin:22px 0;color:#eef1ff;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.xpanel h2{margin:.1em 0 .3em}.xpanel .xp-sub{color:#b9c2e4;margin:.2em 0 1em;max-width:70ch}
+.xp-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:14px 0}
+.xp-controls label{display:block;font-weight:650;font-size:.92rem}
+.xp-controls output{display:block;color:#00ff85;font-variant-numeric:tabular-nums;margin-top:2px}
+.xp-controls input[type=range]{width:100%;min-height:44px;accent-color:#00ff85;cursor:pointer}
+.xp-btn{background:#00ff85;color:#06281a;border:0;border-radius:10px;padding:11px 18px;font-weight:750;cursor:pointer;min-height:44px}
+.xp-btn:hover{filter:brightness(1.08)}
+.xpanel :focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
+.xp-big{font-size:clamp(1.15rem,3.4vw,1.6rem);font-weight:800;margin:.7em 0 .3em}
+.xp-delta{color:#b9c2e4;font-variant-numeric:tabular-nums}
+.xp-flags{margin:.5em 0;padding-left:1.2em}.xp-flags li{margin:.25em 0}
+.xp-factors{list-style:none;padding:0;margin:.6em 0}
+.xp-factors li{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #2a3260}
+.xp-pos{color:#00ff85}.xp-neg{color:#fda4af}.xp-note{color:#b9c2e4;font-size:.92rem}
+.xp-error{background:#3b1220;border:1px solid #9f1239;border-radius:10px;padding:12px 14px}
+@media(max-width:640px){.xpanel{padding:14px}.xp-factors li{flex-direction:column;gap:2px}}
+@media(prefers-reduced-motion:reduce){.xpanel *{transition:none!important;animation:none!important}}
+</style>
+<section class="xpanel" id="what-if" aria-labelledby="what-if-title">
+<h2 id="what-if-title">What-if explorer &amp; why the model leans that way</h2>
+<p class="xp-sub">Adjust the fixture above and see probabilities, confidence, risk flags,
+most-likely scorelines and the top explanatory factors update live. Sliders are
+scenario assumptions (neutral venue, a weakened favourite, a form swing) — not team news.</p>
+<div class="xp-controls">
+<label for="wi-home-adv">Home advantage (Elo points)
+<input id="wi-home-adv" type="range" min="0" max="120" step="5" value="60">
+<output id="wi-home-adv-out" for="wi-home-adv">60 (model default)</output></label>
+<label for="wi-elo-shift">Home Elo shift
+<input id="wi-elo-shift" type="range" min="-200" max="200" step="10" value="0">
+<output id="wi-elo-shift-out" for="wi-elo-shift">0</output></label>
+<label for="wi-form-shift">Home form shift (pts/game)
+<input id="wi-form-shift" type="range" min="-1" max="1" step="0.1" value="0">
+<output id="wi-form-shift-out" for="wi-form-shift">0.0</output></label>
+<label for="wi-attack-shift">Home attack shift (goals/game)
+<input id="wi-attack-shift" type="range" min="-1" max="1" step="0.1" value="0">
+<output id="wi-attack-shift-out" for="wi-attack-shift">0.0</output></label>
+</div>
+<button type="button" class="xp-btn" id="wi-reset">Reset what-if</button>
+<div id="wi-out" aria-live="polite"></div>
+<p class="xp-note">Explainability is the exact logistic home-vs-away log-odds decomposition
+(coefficient gap × standardised feature). Calibration note uses the 2025-26 test-season bins.
+Not betting advice.</p>
+</section>
+
+<h2 id="model-comparison">Model comparison (test season)</h2><div id="models"></div><p class="muted" id="meta"></p></div>
 <div class="card"><h2 id="feature-importance">Feature importance (Random Forest)</h2><div id="imp"></div></div>
 <div class="card"><h2 id="methodology">Methodology</h2><p>Real Premier League results from football-data.co.uk.
 Pre-match features only: rolling last-5 form (points, goals, shots, shots on target), home/away splits,
@@ -461,6 +508,122 @@ function refresh(){if(busy)return;busy=true;
 refresh();applySlider();
 var mo=new MutationObserver(function(){mo.disconnect();refresh();mo.observe(document.body,{childList:true,subtree:true});});
 mo.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var LABELS={elo_diff:"Elo edge (incl. home advantage)",form_pts_diff:"Recent points form (last 5)",
+form_gf_diff:"Recent goals scored (last 5)",form_ga_diff:"Recent goals conceded (last 5)",
+form_gd_diff:"Recent goal difference (last 5)",form_shots_diff:"Recent shots (last 5)",
+form_sot_diff:"Recent shots on target (last 5)",home_form_pts:"Home team's home form",
+away_form_pts:"Away team's away form",home_gf:"Home team's home scoring",
+away_gf:"Away team's away scoring",home_ga:"Home team's home conceding",
+away_ga:"Away team's away conceding",rest_diff:"Rest-days edge",
+elo_home:"Home team Elo rating",elo_away:"Away team Elo rating"};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function $(id){return document.getElementById(id);}
+var sliders={home_advantage:$("wi-home-adv"),elo_shift:$("wi-elo-shift"),
+ form_shift:$("wi-form-shift"),attack_shift:$("wi-attack-shift")};
+function adjustments(){return{home_advantage:+sliders.home_advantage.value,
+ elo_shift:+sliders.elo_shift.value,form_shift:+sliders.form_shift.value,
+ attack_shift:+sliders.attack_shift.value};}
+/* Mirror of whatif.apply_whatif (FEATURES order; clamping accounted for) */
+function applyWhatif(x,adj){x=x.slice();
+ var eloDelta=(adj.home_advantage-60)+adj.elo_shift;
+ x[0]+=eloDelta;x[14]+=adj.elo_shift;
+ var old=x[7],nw=Math.min(3,Math.max(0,old+adj.form_shift));
+ x[7]=nw;x[1]+=nw-old;
+ old=x[9];nw=Math.max(0,old+adj.attack_shift);
+ x[9]=nw;x[2]+=nw-old;x[4]+=nw-old;return x;}
+function probs(x){var lr=D.lr,s=lr.coef.map(function(c,i){return lr.intercept[i]+
+ c.reduce(function(t,v,j){return t+v*(x[j]-lr.mean[j])/lr.scale[j];},0);});
+ var p={},tot=0;lr.classes.forEach(function(c,i){p[c]=Math.exp(s[i]);tot+=p[c];});
+ return{H:p.H/tot,D:p.D/tot,A:p.A/tot};}
+function poisson(k,lam){var f=1;for(var i=2;i<=k;i++)f*=i;
+ return Math.exp(-lam)*Math.pow(lam,k)/f;}
+function scorelines(lh,la){var out=[];
+ for(var i=0;i<=5;i++)for(var j=0;j<=5;j++)
+  out.push([poisson(i,lh)*poisson(j,la),i,j]);
+ return out.sort(function(a,b){return b[0]-a[0];}).slice(0,3);}
+/* Mirror of whatif.confidence_band */
+function confidence(p){var names=["home","draw","away"],vals=[p.H,p.D,p.A],
+ order=[0,1,2].sort(function(a,b){return vals[b]-vals[a];}),
+ top=vals[order[0]],margin=top-vals[order[1]],
+ band=top<0.45?"low":top<0.60?"moderate":top<0.75?"high":"very high",
+ ent=-vals.reduce(function(t,v){return t+(v>0?v*Math.log(v):0);},0)/Math.log(3),
+ flags=[];
+ if(margin<0.08)flags.push("Coin-flip: top two outcomes are within 8 points.");
+ if(p.D>=0.27)flags.push("Draw risk: draw probability is at/above the test-season base rate (27.4%).");
+ if(names[order[0]]!=="draw"&&top<0.50)flags.push("Upset risk: favourite is still below 50%.");
+ if(top>=0.75)flags.push("Over-confidence caution: treat 75%+ as a strong favourite, not a near-certainty.");
+ return{favourite:names[order[0]],top:top,margin:margin,band:band,
+  uncertainty:ent,flags:flags};}
+function factors(x){var lr=D.lr,hi=lr.classes.indexOf("H"),ai=lr.classes.indexOf("A");
+ return D.metrics.features.map(function(name,j){var z=(x[j]-lr.mean[j])/lr.scale[j],
+  c=(lr.coef[hi][j]-lr.coef[ai][j])*z;
+  return{label:LABELS[name]||name,contribution:c,
+   favours:c>0.005?"home":c<-0.005?"away":"neither"};})
+ .sort(function(a,b){return Math.abs(b.contribution)-Math.abs(a.contribution);})
+ .slice(0,5);}
+function calibration(pHome){var rows=D.metrics.calibration_home_win||[];
+ for(var i=0;i<rows.length;i++){var parts=String(rows[i].bin).split("-"),
+  lo=+parts[0],hi=+parts[1];
+  if(pHome>=lo&&pHome<hi)return rows[i];}return null;}
+function pct(v){return (100*v).toFixed(1)+"%";}
+function signed(v){return (v>=0?"+":"")+(100*v).toFixed(1)+" pts";}
+function render(){
+ $("wi-home-adv-out").textContent=sliders.home_advantage.value+
+  (+sliders.home_advantage.value===60?" (model default)":
+   +sliders.home_advantage.value===0?" (neutral venue)":"");
+ $("wi-elo-shift-out").textContent=sliders.elo_shift.value;
+ $("wi-form-shift-out").textContent=(+sliders.form_shift.value).toFixed(1);
+ $("wi-attack-shift-out").textContent=(+sliders.attack_shift.value).toFixed(1);
+ var h=hs.value,a=as.value,out=$("wi-out");
+ if(h===a){out.innerHTML='<p class="xp-error" role="alert">Pick two different '+
+  'teams above — a team cannot play itself, so there is nothing to adjust.</p>';return;}
+ var base=feats(h,a),adj=adjustments(),x=applyWhatif(base,adj),
+  p0=probs(base),p=probs(x),conf=confidence(p),
+  H=D.team_state[h],A=D.team_state[a],
+  swing=0.15*((adj.home_advantage-60)+adj.elo_shift)/100,
+  lh=Math.max(0.05,Math.max(0.2,(H.home_form.gf+A.away_form.ga)/2)
+      +adj.attack_shift+swing/2),
+  la=Math.max(0.05,Math.max(0.2,(A.away_form.gf+H.home_form.ga)/2)-swing/2),
+  cal=calibration(p.H),changed=adj.home_advantage!==60||adj.elo_shift!==0||
+   adj.form_shift!==0||adj.attack_shift!==0;
+ var html='<p class="xp-big">'+esc(h)+' '+pct(p.H)+' · Draw '+pct(p.D)+
+  ' · '+esc(a)+' '+pct(p.A)+'</p>';
+ html+='<p class="xp-delta">'+(changed?
+  'vs no adjustment: '+esc(h)+' '+signed(p.H-p0.H)+', Draw '+signed(p.D-p0.D)+
+  ', '+esc(a)+' '+signed(p.A-p0.A)+'.':
+  'No adjustment applied — move a slider to run a scenario.')+'</p>';
+ html+='<p>Confidence: <strong>'+conf.band+'</strong> (favourite '+
+  pct(conf.top)+', margin '+pct(conf.margin)+', uncertainty '+
+  conf.uncertainty.toFixed(2)+'/1). Most-likely scorelines: '+
+  scorelines(lh,la).map(function(s){return s[1]+'-'+s[2]+' ('+pct(s[0])+')';})
+   .join(', ')+' <span class="xp-note">(Poisson, '+lh.toFixed(2)+'–'+
+   la.toFixed(2)+' expected goals)</span></p>';
+ if(conf.flags.length)html+='<ul class="xp-flags">'+conf.flags.map(
+  function(f){return '<li>⚠ '+esc(f)+'</li>';}).join('')+'</ul>';
+ if(cal)html+='<p class="xp-note">Calibration check: home-win probabilities in '+
+  'the '+esc(cal.bin)+' bin averaged '+pct(cal.pred_home)+' predicted vs '+
+  pct(cal.actual_home)+' observed (n='+cal.n+', test season).</p>';
+ html+='<h3>Top factors (home-vs-away log-odds)</h3><ul class="xp-factors">'+
+  factors(x).map(function(f){return '<li><span>'+esc(f.label)+'</span>'+
+   '<span class="'+(f.contribution>=0?'xp-pos':'xp-neg')+'">'+
+   (f.contribution>=0?'+':'')+f.contribution.toFixed(2)+' · favours '+
+   f.favours+'</span></li>';}).join('')+'</ul>';
+ out.innerHTML=html;
+}
+Object.keys(sliders).forEach(function(k){
+ sliders[k].addEventListener("input",render);});
+hs.addEventListener("change",render);as.addEventListener("change",render);
+$("wi-reset").addEventListener("click",function(){
+ sliders.home_advantage.value=60;sliders.elo_shift.value=0;
+ sliders.form_shift.value=0;sliders.attack_shift.value=0;render();
+ sliders.home_advantage.focus();});
+render();
 })();
 </script>
 </body></html>

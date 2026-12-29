@@ -20,7 +20,10 @@ Constraints (official FPL rules):
     sum x_i = 11;  x_i <= s_i
     formation: GK = 1, DEF 3-5, MID 2-5, FWD 1-3
     sum c_i = 1;   c_i <= x_i
-Optional: max_price (exclude premium players) for sensitivity analysis.
+Optional: max_price (exclude premium players) for sensitivity analysis,
+lock_ids (must be in the 15), ban_ids / exclude_ids (must not be),
+captain_id (forced captain, hence forced into the XI) and formation
+(e.g. "3-5-2" = DEF-MID-FWD counts in the XI; GK is always 1).
 """
 from __future__ import annotations
 
@@ -83,13 +86,60 @@ def _finalise(squad: list[dict], xi_ids: set[int], captain_id: int,
     }
 
 
+def parse_formation(formation: str | None) -> dict[str, int] | None:
+    """Parse "3-5-2" into XI counts; ValueError on anything illegal."""
+    if formation is None:
+        return None
+    parts = str(formation).strip().split("-")
+    if len(parts) != 3 or not all(x.isdigit() for x in parts):
+        raise ValueError(f"formation must look like '3-5-2', got {formation!r}")
+    counts = {"GK": 1, "DEF": int(parts[0]), "MID": int(parts[1]),
+              "FWD": int(parts[2])}
+    if sum(counts.values()) != 11:
+        raise ValueError(f"formation {formation!r} does not total 11 with 1 GK")
+    for pos, (lo, hi) in FORMATION_BOUNDS.items():
+        if not lo <= counts[pos] <= hi:
+            raise ValueError(f"formation {formation!r}: {pos}={counts[pos]} "
+                             f"outside legal [{lo},{hi}]")
+    return counts
+
+
+def _check_lock_ban(pool, lock_ids, ban_ids, captain_id):
+    ids = {p["id"] for p in pool}
+    lock, ban = set(lock_ids or set()), set(ban_ids or set())
+    if lock & ban:
+        raise ValueError(f"players both locked and banned: {sorted(lock & ban)}")
+    unknown = (lock | ban | ({captain_id} if captain_id is not None else set())) - ids
+    if unknown:
+        raise ValueError(f"unknown player id(s): {sorted(unknown)}")
+    if captain_id is not None and captain_id in ban:
+        raise ValueError("captain is banned")
+    by_id = {p["id"]: p for p in pool}
+    for pos, quota in SQUAD_QUOTA.items():
+        n = sum(1 for i in lock if by_id[i]["position"] == pos)
+        if n > quota:
+            raise ValueError(f"{n} locked {pos} exceeds squad quota {quota}")
+    for team in {by_id[i]["team"] for i in lock}:
+        if sum(1 for i in lock if by_id[i]["team"] == team) > MAX_PER_TEAM:
+            raise ValueError(f"more than {MAX_PER_TEAM} locked players from {team}")
+    return lock, ban
+
+
 def solve_ilp(pool: list[dict], budget: float = 100.0,
               max_price: float | None = None,
-              exclude_ids: set[int] | None = None) -> dict:
+              exclude_ids: set[int] | None = None,
+              lock_ids: set[int] | None = None,
+              ban_ids: set[int] | None = None,
+              captain_id: int | None = None,
+              formation: str | None = None) -> dict:
     """Solve the squad ILP to optimality with CBC. Raises if infeasible."""
+    ban_all = set(exclude_ids or set()) | set(ban_ids or set())
+    lock, _ = _check_lock_ban(pool, lock_ids, ban_all, captain_id)
+    formation_counts = parse_formation(formation)
     players = [p for p in pool
-               if (max_price is None or p["cost"] <= max_price)
-               and p["id"] not in (exclude_ids or set())]
+               if (max_price is None or p["cost"] <= max_price or p["id"] in lock
+                   or p["id"] == captain_id)
+               and p["id"] not in ban_all]
     if len({p["id"] for p in players}) != len(players):
         raise ValueError("pool contains duplicate player ids")
     prob = pulp.LpProblem("fpl_squad", pulp.LpMaximize)
@@ -119,6 +169,14 @@ def solve_ilp(pool: list[dict], budget: float = 100.0,
     for p in players:
         prob += x[p["id"]] <= s[p["id"]], f"xi_in_squad_{p['id']}"
         prob += c[p["id"]] <= x[p["id"]], f"captain_in_xi_{p['id']}"
+    for pid in lock:
+        prob += s[pid] == 1, f"locked_{pid}"
+    if captain_id is not None:
+        prob += c[captain_id] == 1, "forced_captain"
+    if formation_counts:
+        for pos, n in formation_counts.items():
+            prob += pulp.lpSum(x[p["id"]] for p in players
+                               if p["position"] == pos) == n, f"formation_exact_{pos}"
 
     prob.solve(pulp.PULP_CBC_CMD(msg=0))
     status = pulp.LpStatus[prob.status]
@@ -131,20 +189,36 @@ def solve_ilp(pool: list[dict], budget: float = 100.0,
     return _finalise(squad, xi_ids, captain_id, budget, "ILP (PuLP/CBC)", status)
 
 
-def _best_xi(squad: list[dict]) -> tuple[set[int], int]:
-    """Best valid XI + captain from a fixed 15, by enumerating formations."""
+def _best_xi(squad: list[dict], captain_id: int | None = None,
+             formation: str | None = None) -> tuple[set[int], int]:
+    """Best valid XI + captain from a fixed 15, by enumerating formations.
+
+    A forced captain is always in the XI (he displaces the weakest player
+    of his position if needed); a forced formation fixes DEF/MID/FWD counts.
+    """
+    forced = parse_formation(formation)
     by_pos = {pos: sorted([p for p in squad if p["position"] == pos],
                           key=lambda p: -p["xpts_horizon"])
               for pos in SQUAD_QUOTA}
+    cap = next((p for p in squad if p["id"] == captain_id), None)
+    if captain_id is not None and cap is None:
+        raise ValueError(f"captain id {captain_id} not in squad")
     best, best_val = None, -1.0
     for n_def in range(3, 6):
         for n_mid in range(2, 6):
             n_fwd = 10 - n_def - n_mid
             if not 1 <= n_fwd <= 3:
                 continue
+            if forced and (n_def, n_mid, n_fwd) != (forced["DEF"], forced["MID"], forced["FWD"]):
+                continue
             xi = by_pos["GK"][:1] + by_pos["DEF"][:n_def] + \
                 by_pos["MID"][:n_mid] + by_pos["FWD"][:n_fwd]
-            captain = max(xi, key=lambda p: p["xpts_horizon"])
+            if cap is not None and cap not in xi:
+                same = [p for p in xi if p["position"] == cap["position"]]
+                if not same:
+                    continue
+                xi = [cap if p["id"] == same[-1]["id"] else p for p in xi]
+            captain = cap or max(xi, key=lambda p: p["xpts_horizon"])
             xi_ids = {p["id"] for p in xi}
             bench = [p for p in squad if p["id"] not in xi_ids]
             val = (sum(p["xpts_horizon"] for p in xi) + captain["xpts_horizon"]
@@ -154,8 +228,9 @@ def _best_xi(squad: list[dict]) -> tuple[set[int], int]:
     return best
 
 
-def _objective(squad: list[dict]) -> float:
-    xi_ids, captain_id = _best_xi(squad)
+def _objective(squad: list[dict], captain_id: int | None = None,
+               formation: str | None = None) -> float:
+    xi_ids, captain_id = _best_xi(squad, captain_id, formation)
     xi = [p for p in squad if p["id"] in xi_ids]
     bench = [p for p in squad if p["id"] not in xi_ids]
     captain = next(p for p in squad if p["id"] == captain_id)
@@ -163,7 +238,11 @@ def _objective(squad: list[dict]) -> float:
             + BENCH_WEIGHT * sum(p["xpts_horizon"] for p in bench))
 
 
-def solve_greedy(pool: list[dict], budget: float = 100.0) -> dict:
+def solve_greedy(pool: list[dict], budget: float = 100.0,
+                 lock_ids: set[int] | None = None,
+                 ban_ids: set[int] | None = None,
+                 captain_id: int | None = None,
+                 formation: str | None = None) -> dict:
     """Greedy baseline: pick by xPts-per-million, respecting every rule,
     then repeatedly apply the single best same-position swap that improves
     the objective within budget (greedy local search) until none does.
@@ -175,10 +254,19 @@ def solve_greedy(pool: list[dict], budget: float = 100.0) -> dict:
     ILP-vs-greedy gap purely a squad-selection gap. Even with the swap
     upgrades, greedy can strand itself in a local optimum the ILP avoids.
     """
+    lock, ban = _check_lock_ban(pool, lock_ids, ban_ids, captain_id)
+    parse_formation(formation)  # validate early, even if squad fill fails
+    pool = [p for p in pool if p["id"] not in ban]
     ranked = sorted(pool,
                     key=lambda p: -(p["xpts_horizon"] / max(p["cost"], 1e-9)))
-    squad: list[dict] = []
-    spent = 0.0
+    # Locked players (and a forced captain) start in the squad; the fill
+    # lookahead below then only has to complete around them.  Swaps later
+    # never remove a locked/captain player.
+    keep_ids = lock | ({captain_id} if captain_id is not None else set())
+    squad: list[dict] = [p for p in pool if p["id"] in keep_ids]
+    spent = sum(p["cost"] for p in squad)
+    if spent > budget + 1e-9:
+        raise RuntimeError("locked players alone exceed the budget")
 
     def min_fill_cost(counts: dict) -> float:
         """Cost of a cheapest-first fill of the remaining slots.
@@ -215,6 +303,8 @@ def solve_greedy(pool: list[dict], budget: float = 100.0) -> dict:
     for p in ranked:
         if len(squad) == 15:
             break
+        if p["id"] in keep_ids:
+            continue
         counts = {pos: sum(1 for q in squad if q["position"] == pos)
                   for pos in SQUAD_QUOTA}
         if counts[p["position"]] >= SQUAD_QUOTA[p["position"]]:
@@ -231,12 +321,14 @@ def solve_greedy(pool: list[dict], budget: float = 100.0) -> dict:
         raise RuntimeError(f"Greedy failed to fill squad: {len(squad)}/15")
 
     # Greedy upgrade pass: best improving same-position swap, repeated.
-    current = _objective(squad)
+    current = _objective(squad, captain_id, formation)
     while True:
         best_swap, best_val = None, current
         squad_ids = {p["id"] for p in squad}
         cost = sum(p["cost"] for p in squad)
         for out in squad:
+            if out["id"] in keep_ids:
+                continue
             for inn in pool:
                 if inn["id"] in squad_ids or inn["position"] != out["position"]:
                     continue
@@ -245,14 +337,14 @@ def solve_greedy(pool: list[dict], budget: float = 100.0) -> dict:
                 trial = [inn if p["id"] == out["id"] else p for p in squad]
                 if sum(1 for p in trial if p["team"] == inn["team"]) > MAX_PER_TEAM:
                     continue
-                val = _objective(trial)
+                val = _objective(trial, captain_id, formation)
                 if val > best_val + 1e-9:
                     best_swap, best_val = trial, val
         if best_swap is None:
             break
         squad, current = best_swap, best_val
 
-    xi_ids, captain_id = _best_xi(squad)
+    xi_ids, captain_id = _best_xi(squad, captain_id, formation)
     return _finalise(squad, xi_ids, captain_id, budget,
                      "Greedy (xPts/GBP m + best-swap upgrades)", "Feasible")
 
