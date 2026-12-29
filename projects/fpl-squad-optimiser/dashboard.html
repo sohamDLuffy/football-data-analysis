@@ -1,262 +1,95 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FPL Squad Optimiser — GW18–21</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"><meta name="color-scheme" content="dark">
+<title>FPL Squad Optimiser — GW18–21</title>
 <style>
-/* ===== Soham Dhuri · Football Analytics — shared design tokens ===== */
-:root{
- --bg:#070b14; --bg2:#0b1120; --surface:#101827; --surface2:#141f33; --surface3:#1a2742;
- --ink:#f2f5fc; --mut:#aeb9d4; --faint:#8b97b8; --line:#263453; --line-soft:#1c2947;
- --acc:#2ee59d; --acc2:#ffd23f; --acc-ink:#04140c;
- --radius:18px; --radius-s:12px; --maxw:1180px;
- --shadow:0 18px 44px rgba(0,0,0,.42),0 2px 10px rgba(0,0,0,.35);
- --font-display:"Space Grotesk","Avenir Next","Segoe UI",system-ui,sans-serif;
- --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
- --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Consolas,monospace;
- --pad:20px; --row-pad:8px;
- color-scheme:dark;
-}
-body[data-project="predictor"]{--acc:#9d8cff;--acc2:#22d3ee;--acc-ink:#120a33}
-body[data-project="xg"]{--acc:#ff8a4c;--acc2:#ffc24b;--acc-ink:#2a1200}
-body[data-project="similarity"]{--acc:#f5a623;--acc2:#38bdf8;--acc-ink:#241300}
-body[data-project="optimiser"]{--acc:#34d399;--acc2:#a3e635;--acc-ink:#04160d}
-body[data-density="compact"]{--pad:13px;--row-pad:4px}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:var(--font-body);background:var(--bg);color:var(--ink);
- line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-/* per-project motif backdrop */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:
-  radial-gradient(900px 480px at 85% -10%,color-mix(in srgb,var(--acc) 17%,transparent),transparent 62%),
-  radial-gradient(760px 460px at -10% 12%,color-mix(in srgb,var(--acc2) 11%,transparent),transparent 60%),
-  linear-gradient(180deg,var(--bg2),var(--bg) 340px)}
-body[data-project="value"]::after,body[data-project="optimiser"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
- background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(255,255,255,.022) 118px 119px)}
-body[data-project="similarity"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;
- background:repeating-radial-gradient(circle at 88% 6%,transparent 0 72px,rgba(255,255,255,.028) 72px 73px)}
-body[data-project="xg"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(520px 300px at 50% -60px,color-mix(in srgb,#ff5a3c 15%,transparent),transparent 65%)}
-body[data-project="predictor"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6;
- background:linear-gradient(90deg,transparent 0 33.2%,rgba(255,255,255,.03) 33.2% 33.35%,transparent 33.35% 66.5%,rgba(255,255,255,.03) 66.5% 66.65%,transparent 66.65%)}
-::selection{background:var(--acc);color:var(--acc-ink)}
-a{color:var(--acc2);text-underline-offset:3px}
-:focus{outline:none}
-:focus-visible{outline:3px solid var(--acc2);outline-offset:2px;border-radius:6px}
-.skip{position:absolute;left:14px;top:-60px;z-index:200;background:var(--acc);color:var(--acc-ink);
- font-weight:700;padding:10px 16px;border-radius:10px;transition:top .18s}
-.skip:focus{top:12px;color:var(--acc-ink)}
-/* ===== sticky nav + toolbar ===== */
-.topbar{position:sticky;top:0;z-index:100;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
- background:color-mix(in srgb,var(--bg) 84%,transparent);border-bottom:1px solid var(--line-soft)}
-.topbar::after{content:"";display:block;height:3px;
- background:linear-gradient(90deg,var(--acc),var(--acc2) 55%,transparent)}
-.topnav{max-width:var(--maxw);margin:0 auto;padding:10px 18px 6px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.brand{font-family:var(--font-display);font-weight:700;letter-spacing:.02em;color:var(--ink);text-decoration:none;
- display:flex;align-items:center;gap:9px;white-space:nowrap}
-.brand .ball{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;
- background:conic-gradient(from 20deg,var(--acc),var(--acc2),var(--acc));color:var(--acc-ink);flex:none}
-.brand small{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:500}
-.navlinks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:180px}
-.navlinks::-webkit-scrollbar{display:none}
-.navlinks a{color:var(--mut);text-decoration:none;font-size:13.5px;font-weight:600;padding:7px 11px;border-radius:99px;white-space:nowrap;transition:color .15s,background .15s}
-.navlinks a:hover{color:var(--ink);background:var(--surface2)}
-.searchbox{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
- border-radius:99px;padding:6px 14px;min-width:min(260px,100%)}
-.searchbox label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-.searchbox input{background:none;border:0;color:var(--ink);font:inherit;font-size:14px;width:150px;padding:2px 0}
-.searchbox input::placeholder{color:var(--faint)}
-.searchbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
-.toolbar{max-width:var(--maxw);margin:0 auto;padding:4px 18px 10px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
-.toolbar .ctl{display:flex;align-items:center;gap:10px}
-.toolbar label{font-weight:600}
-.toolbar output{font-family:var(--font-mono);color:var(--acc);min-width:3.2em}
-input[type="range"]{-webkit-appearance:none;appearance:none;width:150px;height:6px;border-radius:99px;
- background:linear-gradient(90deg,var(--acc),var(--acc2));cursor:pointer}
-input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
- background:var(--ink);border:3px solid var(--acc);box-shadow:0 2px 8px rgba(0,0,0,.5)}
-input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--acc)}
-.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px}
-.seg button{border:0;background:none;color:var(--mut);font:inherit;font-size:12.5px;font-weight:600;
- padding:4px 12px;border-radius:99px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
-#dash-count{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--faint)}
-/* ===== layout / hero ===== */
-.wrap,main{max-width:var(--maxw);margin:0 auto;padding:34px 18px 72px}
-header{max-width:var(--maxw);margin:0 auto;padding:40px 18px 6px;background:none}
-body[data-project="predictor"] header,body[data-project="xg"] header{padding-top:44px}
-.eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;
- color:var(--acc);margin:0 0 12px;display:flex;align-items:center;gap:12px}
-.eyebrow::after{content:"";height:1px;flex:0 0 64px;background:linear-gradient(90deg,var(--acc),transparent)}
-h1{font-family:var(--font-display);font-size:clamp(30px,4.6vw,50px);line-height:1.08;letter-spacing:-.015em;margin:0 0 14px;max-width:20em}
-h2{font-family:var(--font-display);font-size:clamp(19px,2.4vw,24px);letter-spacing:-.01em;margin:0 0 6px;scroll-margin-top:118px}
-h3{font-family:var(--font-display);font-size:17px;margin:20px 0 8px}
-main>h2,main>section>h2{margin-top:44px;padding-top:22px;border-top:1px solid var(--line-soft)}
-.wrap>h2{margin-top:40px}
-.sub,header p{color:var(--mut);max-width:840px;line-height:1.65}
-.muted,.note{color:var(--mut)}
-.note{font-size:13.5px;margin:0 0 14px;line-height:1.6}
-footer{color:var(--faint);font-size:13px;margin:44px auto 0;line-height:1.65;max-width:var(--maxw);
- padding:20px 18px 44px;border-top:1px solid var(--line-soft)}
-.wrap footer,main footer{padding-left:0;padding-right:0}
-code{font-family:var(--font-mono);background:var(--surface3);padding:1px 7px;border-radius:6px;font-size:.9em}
-/* reveal animation (JS adds .in; no-JS stays visible) */
-.reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
-.reveal.in{opacity:1;transform:none}
-/* ===== KPI cards ===== */
-.kpis,.cards,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin:26px 0}
-.kpi,.cards .card,.stat{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--surface2),var(--surface));
- border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px;transition:transform .18s,border-color .18s}
-.kpi::before,.cards .card::before,.stat::before{content:"";position:absolute;inset:0 0 auto;height:3px;
- background:linear-gradient(90deg,var(--acc),var(--acc2))}
-.kpi:hover,.cards .card:hover,.stat:hover{transform:translateY(-3px);border-color:var(--line)}
-.kpi b,.stat b,.card .v{display:block;font-family:var(--font-display);font-size:clamp(22px,2.6vw,30px);
- line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
-.kpi span,.stat,.card .k{color:var(--mut);font-size:13px}
-.stat b{margin-bottom:2px}.card .k{text-transform:uppercase;letter-spacing:.07em;font-size:11.5px;margin-top:4px}
-/* ===== cards & grids ===== */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:16px;margin-top:16px}
-.card{background:linear-gradient(165deg,var(--surface2),var(--surface) 55%);border:1px solid var(--line-soft);
- border-radius:var(--radius);padding:var(--pad);box-shadow:0 10px 30px rgba(0,0,0,.28)}
-main>.card{margin:18px 0}
-.card h2{font-size:20px}
-.explorer{display:grid;grid-template-columns:minmax(min(320px,100%),470px) 1fr;gap:26px;align-items:start}
-@media(max-width:860px){.explorer{grid-template-columns:1fr}}
-/* ===== controls ===== */
-select,button{font:inherit}
-select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;
- padding:10px 14px;font-size:15px;max-width:100%;cursor:pointer}
-select:hover{border-color:var(--acc)}
-label{font-weight:600}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
-.filters button,.fbtn{background:var(--surface);color:var(--mut);border:1px solid var(--line);border-radius:99px;
- padding:8px 18px;cursor:pointer;font-weight:700;font-size:14px;transition:all .15s}
-.filters button:hover,.fbtn:hover{color:var(--ink);border-color:var(--acc);transform:translateY(-1px)}
-.filters button.on,.fbtn.active{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--acc-ink);border-color:transparent}
-.btn-predict,main .card>button{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--acc-ink);
- border:0;border-radius:12px;padding:11px 26px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .15s}
-.btn-predict:hover,main .card>button:hover{transform:translateY(-2px);box-shadow:0 10px 24px color-mix(in srgb,var(--acc) 35%,transparent)}
-.fixture-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.fixture-row .vs{font-family:var(--font-display);font-weight:700;color:var(--faint)}
-.big{font-family:var(--font-display);font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.3}
-#out{background:var(--surface);border:1px solid var(--line-soft);border-left:4px solid var(--acc);
- border-radius:var(--radius-s);padding:16px 18px;margin-top:16px;min-height:56px}
-/* ===== tables ===== */
-.table-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:var(--radius-s);
- background:color-mix(in srgb,var(--surface) 72%,transparent);scrollbar-width:thin}
-.card .table-wrap{border:0;background:none}
-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-th,td{padding:var(--row-pad) 10px;border-bottom:1px solid var(--line-soft);text-align:right;vertical-align:top}
-th:first-child,td:first-child{text-align:left}
-thead th{position:sticky;top:0;background:var(--surface2);color:var(--mut);font-size:11.5px;font-weight:700;
- text-transform:uppercase;letter-spacing:.07em;z-index:2}
-tbody tr{transition:background .12s}
-tbody tr:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
-tr.best td{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:700}
-tr.chosen td{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:700}
-tr.bench{opacity:.72}
-td.num,th.num{text-align:right}
-th .sort-btn{background:none;border:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;
- cursor:pointer;padding:0;display:inline-flex;gap:4px;align-items:center}
-th .sort-btn::after{content:"↕";opacity:.45;font-size:10px}
-th[aria-sort="ascending"] .sort-btn::after{content:"↑";opacity:1;color:var(--acc)}
-th[aria-sort="descending"] .sort-btn::after{content:"↓";opacity:1;color:var(--acc)}
-tr.row-hidden,.card-hidden{display:none!important}
-tr.row-hit td{background:color-mix(in srgb,var(--acc2) 13%,transparent)}
-.pos{font-size:10.5px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:99px;
- background:var(--surface3);color:#d7e3ff;vertical-align:1px}
-small{color:var(--mut)}
-/* ===== bars / charts ===== */
-.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}
-.bar .nm{width:128px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.bar .tr{flex:1;background:var(--bg2);border:1px solid var(--line-soft);border-radius:99px;height:14px;overflow:hidden}
-.bar .fl{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));
- transition:width .6s cubic-bezier(.22,1,.36,1)}
-.row{display:flex;gap:12px;align-items:center;margin:7px 0;font-size:14px}
-.row .lab{width:min(210px,42vw);font-size:13px;color:var(--mut)}
-.row .bar{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));
- min-width:3px;transition:width .6s cubic-bezier(.22,1,.36,1)}
-svg{max-width:100%;height:auto}
-svg circle{transition:opacity .15s}
-svg circle:hover{stroke:var(--ink);stroke-width:1.6}
-.scatter,#radar,#calib,.cal{background:linear-gradient(165deg,var(--surface2),var(--surface));
- border:1px solid var(--line-soft);border-radius:var(--radius);width:100%}
-#pitch{background:linear-gradient(180deg,#14532d,#0d3b21 55%,#0a2f1a);border:1px solid #1f6b3f;
- border-radius:var(--radius);width:100%;box-shadow:var(--shadow)}
-.axis{stroke:#3d4f78;stroke-dasharray:4 4}
-.axis-label{fill:var(--mut);font-size:13px;text-anchor:middle}
-.point-label{fill:var(--ink);font-size:11.5px;font-weight:600}
-.legend{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:12px 0;font-size:13.5px;color:var(--mut)}
-.legend-item{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.legend-item[role="button"]{cursor:pointer;padding:4px 10px;border-radius:99px;border:1px solid transparent;transition:all .15s}
-.legend-item[role="button"]:hover{border-color:var(--line);color:var(--ink)}
-.legend-item[aria-pressed="false"]{opacity:.38}
-.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
-.dot-goal{background:#facc15}.dot-nongoal{background:#e2e8f0;opacity:.55}
-#dash-tip{position:fixed;z-index:300;pointer-events:none;background:#0d1526;color:var(--ink);
- border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600;
- box-shadow:var(--shadow);opacity:0;transition:opacity .12s;max-width:min(320px,90vw)}
-#dash-tip.show{opacity:1}
-/* ===== pitch / formation (optimiser) ===== */
-.pitch{position:relative;overflow:hidden;border-radius:var(--radius);padding:26px 10px;margin:14px 0 8px;
- background:repeating-linear-gradient(180deg,#177245 0 64px,#14663d 64px 128px);
- border:2px solid rgba(255,255,255,.75);box-shadow:var(--shadow)}
-.pitch::before{content:"";position:absolute;left:10px;right:10px;top:50%;border-top:2px solid rgba(255,255,255,.55)}
-.pitch::after{content:"";position:absolute;left:50%;top:50%;width:150px;height:150px;border:2px solid rgba(255,255,255,.45);
- border-radius:50%;transform:translate(-50%,-50%)}
-.pitch .row{display:flex;justify-content:space-evenly;gap:8px;flex-wrap:wrap;margin:16px 0;position:relative;z-index:1}
-.player{background:rgba(7,13,24,.92);border:1px solid rgba(255,255,255,.28);border-radius:14px;
- padding:9px 13px;text-align:center;min-width:min(118px,42vw);transition:transform .16s,border-color .16s,box-shadow .16s}
-.player:hover{transform:translateY(-3px) scale(1.03);border-color:var(--acc2)}
-.player.player-hit{border-color:var(--acc2);box-shadow:0 0 0 2px var(--acc2),0 12px 26px rgba(0,0,0,.45)}
-.player .n{font-family:var(--font-display);font-weight:700;font-size:14.5px}
-.player .m{color:#c9d6f2;font-size:12px;font-variant-numeric:tabular-nums}
-.cap{color:#facc15;font-weight:800}
-/* ===== responsive ===== */
-@media(max-width:760px){
- .topnav{gap:10px}.searchbox{flex:1}.searchbox input{width:100%}
- .toolbar{gap:10px}#dash-count{margin-left:0;width:100%}
- .wrap,main{padding:24px 14px 56px}header{padding:28px 14px 2px}
- .bar .nm{width:92px}th,td{padding:var(--row-pad) 7px}
- .fixture-row select{flex:1}
-}
-@media (prefers-reduced-motion:reduce){
- html{scroll-behavior:auto}
- *,*::before,*::after{animation:none!important;transition:none!important}
- .reveal{opacity:1;transform:none}
-}
-/* ===== print ===== */
-@media print{
- :root{--bg:#fff;--bg2:#fff;--surface:#fff;--surface2:#f4f6fb;--surface3:#e8edf7;--ink:#101828;
-  --mut:#3d4a63;--faint:#55637c;--line:#c3cbdd;--line-soft:#d8dfea;color-scheme:light}
- body{background:#fff;color:#101828}
- body::before,body::after{display:none}
- .topbar,.skip,#dash-tip{display:none!important}
- .wrap,main,header{max-width:none;padding:12px 0}
- .card,.kpi,.stat,.cards .card{box-shadow:none;break-inside:avoid}
- .reveal{opacity:1;transform:none}
- .table-wrap{overflow:visible}
- thead th{position:static}
- a{color:#101828;text-decoration:none}
-}
-</style></head><body data-project="optimiser" data-density="comfortable" data-redesign="2026-12-27"><a class="skip" href="#main">Skip to content</a>
-<div class="topbar"><nav class="topnav" aria-label="Dashboard sections">
-<a class="brand" href="#main"><span class="ball" aria-hidden="true">⚽</span><span>FPL Squad Optimiser<small>Soham Dhuri · Football Analytics</small></span></a>
-<div class="navlinks"><a href="#optimal-xi">Optimal XI</a><a href="#bench">Bench</a><a href="#squad-detail">Squad</a><a href="#ilp-vs-greedy">ILP vs greedy</a><a href="#sensitivity">Sensitivity</a></div>
-<div class="searchbox"><label for="dash-search">Search</label><input id="dash-search" type="search" placeholder="Filter tables…" autocomplete="off"></div>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273549;--ink:#e2e8f0;--mut:#94a3b8;
+ --acc:#37e08b;--acc2:#facc15;--bad:#fb7185;--line:#334155;--radius:14px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+ margin:0;background:radial-gradient(900px 420px at 85% -80px,#1e3a5f 0,var(--bg) 55%);color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+.skip{position:absolute;left:-999px;top:0;background:var(--acc);color:#06240f;
+ padding:10px 16px;border-radius:0 0 10px 0;font-weight:700;z-index:20}
+.skip:focus{left:0}:focus-visible{outline:3px solid var(--acc2);outline-offset:2px;border-radius:6px}
+nav{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+ padding:12px 0;background:rgba(15,23,42,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .brand{font-weight:800;margin-right:auto}
+nav a{color:var(--mut);text-decoration:none;padding:7px 12px;border-radius:99px;font-size:14px}
+nav a:hover,nav a:focus-visible{color:var(--ink);background:var(--card2)}
+header{padding:28px 0 4px}h1{font-size:clamp(26px,4vw,38px);margin:0 0 6px}
+h2{font-size:20px;margin:30px 0 10px}section{scroll-margin-top:76px}
+.sub{color:var(--mut);font-size:14px;line-height:1.6;max-width:880px}
+.cards{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.card{background:linear-gradient(180deg,#24344d,var(--card));border:1px solid var(--line);
+ border-radius:var(--radius);padding:16px 18px;min-width:min(160px,100%);flex:1;
+ box-shadow:0 10px 26px rgba(0,0,0,.26)}
+.card .v{font-size:23px;font-weight:750}.card .k{color:var(--mut);font-size:12px;
+ text-transform:uppercase;letter-spacing:.05em}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.pitch{background:linear-gradient(#15803d,#166534);border:2px solid #e2e8f0;
+ border-radius:12px;padding:18px 8px;position:relative}
+.pitch:before{content:"";position:absolute;left:8px;right:8px;top:50%;
+ border-top:2px solid rgba(255,255,255,.5)}
+.row{display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:8px;margin:14px 0;position:relative}
+.player{background:rgba(15,23,42,.9);border:1px solid #475569;border-radius:8px;
+ padding:7px 10px;text-align:center;min-width:104px}
+.player .n{font-weight:700;font-size:14px}.player .m{color:#cbd5e1;font-size:12px}
+.cap{color:var(--acc2);font-weight:800}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px;
+ font-size:13.5px;background:var(--card)}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:.05em;white-space:nowrap}
+td.num,th.num{text-align:right}tr.bench{opacity:.78}
+.note{color:var(--mut);font-size:13px;line-height:1.6}a{color:#38bdf8}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.controls label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut);font-weight:600}
+.controls .check{flex-direction:row;align-items:center;color:var(--ink);padding-bottom:9px}
+input,select,button{font:inherit;color:var(--ink);background:#0b1220;
+ border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+button{cursor:pointer;background:var(--card2)}button:hover{border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--acc);color:#06240f;font-weight:800;border-color:var(--acc)}
+.toggle{padding:5px 10px;border-radius:99px;font-size:12.5px;margin:2px}
+.toggle[aria-pressed=true].lock{background:var(--acc);color:#06240f;font-weight:800;border-color:var(--acc)}
+.toggle[aria-pressed=true].ban{background:var(--bad);color:#2b0a12;font-weight:800;border-color:var(--bad)}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#22305e;color:#cfe0ff;white-space:nowrap}
+.badge.bad{background:#4a1d2b;color:#ffb3c0}.badge.warn{background:#4a3d14;color:#ffe28a}
+.badge.good{background:#123d28;color:#8ff0bd}
+.advice{border-left:4px solid var(--mut);background:#16213a;border-radius:10px;padding:12px 14px;margin:10px 0}
+.advice.play{border-color:var(--acc)}.advice.consider{border-color:var(--acc2)}
+.advice b{display:block;margin-bottom:3px}.advice p{margin:3px 0;color:var(--mut);font-size:13.5px;line-height:1.55}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--mut);text-align:center;line-height:1.55}
+.error{border:1px solid var(--bad);background:#2b1220;border-radius:12px;padding:16px}
+.ok{color:var(--acc);font-weight:700}.viol{color:var(--bad)}
+code.cmd{display:block;background:#0b1220;border:1px solid var(--line);border-radius:10px;
+ padding:12px;overflow-x:auto;white-space:nowrap;font-size:13px;margin:10px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:640px){nav .brand{width:100%}.player{min-width:88px}th,td{padding:7px 6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head><body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="wrap">
+<nav aria-label="Dashboard sections">
+ <span class="brand">⚽ FPL Squad Optimiser</span>
+ <a href="#squad">Optimal squad</a><a href="#planner">Planner</a>
+ <a href="#chips">Chips &amp; captain</a><a href="#scenarios">Scenarios</a>
 </nav>
-<div class="toolbar">
-<span class="ctl"><label for="dash-slider">Highlight xPts ≥</label><input id="dash-slider" type="range" min="0" max="30" step="1" value="0" data-unit=""><output id="dash-slider-out" for="dash-slider"></output></span>
-<span class="ctl"><span id="density-label">Density</span><span class="seg" role="group" aria-labelledby="density-label"><button type="button" data-density-btn="comfortable" aria-pressed="true">Comfortable</button><button type="button" data-density-btn="compact" aria-pressed="false">Compact</button></span></span>
-<span id="dash-count" aria-live="polite"></span>
-</div></div>
-<main class="wrap" id="main">
-<p class="eyebrow">Football Analytics · Integer Programming</p><h1>FPL Squad Optimiser</h1>
-<div class="sub">Integer programming (PuLP/CBC) on live official FPL API data ·
+<main id="main">
+<header>
+<h1>FPL Squad Optimiser</h1>
+<p class="sub">Integer programming (PuLP/CBC) on live official FPL API data ·
 retrieved 2026-12-27T09:50:51+00:00 · current GW17,
 optimising for GW18–21 (4 GW horizon) ·
 xPts = transparent model (form, xGI/90, minutes reliability, fixture difficulty,
-availability) — see README.</div>
+availability) — see README. Lock/ban/captain choices below are validated in your
+browser and turned into the exact command to re-solve in Python.</p>
+</header>
+<noscript><p class="error">The pitch, tables and scenarios below work without
+JavaScript; the interactive planner needs it. Data is also in
+<code>optimal_squad.csv</code> / <code>metrics.json</code>.</p></noscript>
+<div id="app-error" class="error" hidden role="alert"></div>
 
 <div class="cards">
 <div class="card"><div class="v">£99.8m</div><div class="k">Squad cost / £100.0m</div></div>
@@ -267,22 +100,82 @@ availability) — see README.</div>
 <div class="card"><div class="v">+1.2 (0.4%)</div><div class="k">Objective vs greedy baseline</div></div>
 </div>
 
-<h2 id="optimal-xi">Optimal XI — 3-4-3</h2>
-<div class="pitch" role="region" aria-label="Optimal starting XI formation"><div class="row"><div class="player"><div class="n">Haaland <span class="cap">(C)</span></div><div class="m">MCI · FWD · £15.9m</div><div class="m">28.6 xPts</div></div><div class="player"><div class="n">Calvert-Lewin</div><div class="m">LEE · FWD · £6.5m</div><div class="m">20.2 xPts</div></div><div class="player"><div class="n">N.Jackson</div><div class="m">AVL · FWD · £7.0m</div><div class="m">19.2 xPts</div></div></div><div class="row"><div class="player"><div class="n">Barnes <span class="cap">(VC)</span></div><div class="m">NEW · MID · £6.6m</div><div class="m">24.7 xPts</div></div><div class="player"><div class="n">B.Fernandes</div><div class="m">MUN · MID · £11.7m</div><div class="m">20.5 xPts</div></div><div class="player"><div class="n">Gomez</div><div class="m">BHA · MID · £5.1m</div><div class="m">19.8 xPts</div></div><div class="player"><div class="n">Manzambi</div><div class="m">AVL · MID · £6.3m</div><div class="m">17.7 xPts</div></div></div><div class="row"><div class="player"><div class="n">De Cuyper</div><div class="m">BHA · DEF · £5.8m</div><div class="m">23.4 xPts</div></div><div class="player"><div class="n">Hill</div><div class="m">BOU · DEF · £6.0m</div><div class="m">18.3 xPts</div></div><div class="player"><div class="n">Hall</div><div class="m">NEW · DEF · £5.2m</div><div class="m">18.1 xPts</div></div></div><div class="row"><div class="player"><div class="n">Verbruggen</div><div class="m">BHA · GK · £5.0m</div><div class="m">22.2 xPts</div></div></div></div>
-<div class="legend"><span class="legend-item"><span class="cap">(C)</span> Captain — points doubled</span><span class="legend-item"><span class="cap">(VC)</span> Vice-captain</span><span class="legend-item">Hover a player card to lift it; use the slider above to highlight high-xPts players</span></div><h2 id="bench">Bench (auto-sub order)</h2>
-<div class="pitch" role="region" aria-label="Bench in auto-sub order"><div class="row"><div class="player"><div class="n">1. Tzolakis</div><div class="m">HUL · GK · £4.7m</div><div class="m">18.4 xPts</div></div><div class="player"><div class="n">2. Silva</div><div class="m">BOU · DEF · £5.3m</div><div class="m">17.5 xPts</div></div><div class="player"><div class="n">3. Hume</div><div class="m">SUN · DEF · £4.2m</div><div class="m">16.9 xPts</div></div><div class="player"><div class="n">4. Slater</div><div class="m">HUL · MID · £4.5m</div><div class="m">13.1 xPts</div></div></div></div>
+<section id="squad" aria-labelledby="squad-h">
+<h2 id="squad-h">Optimal XI — 3-4-3</h2>
+<div class="pitch"><div class="row"><div class="player"><div class="n">Haaland <span class="cap">(C)</span></div><div class="m">MCI · FWD · £15.9m</div><div class="m">28.6 xPts</div></div><div class="player"><div class="n">Calvert-Lewin</div><div class="m">LEE · FWD · £6.5m</div><div class="m">20.2 xPts</div></div><div class="player"><div class="n">N.Jackson</div><div class="m">AVL · FWD · £7.0m</div><div class="m">19.2 xPts</div></div></div><div class="row"><div class="player"><div class="n">Barnes <span class="cap">(VC)</span></div><div class="m">NEW · MID · £6.6m</div><div class="m">24.7 xPts</div></div><div class="player"><div class="n">B.Fernandes</div><div class="m">MUN · MID · £11.7m</div><div class="m">20.5 xPts</div></div><div class="player"><div class="n">Gomez</div><div class="m">BHA · MID · £5.1m</div><div class="m">19.8 xPts</div></div><div class="player"><div class="n">Manzambi</div><div class="m">AVL · MID · £6.3m</div><div class="m">17.7 xPts</div></div></div><div class="row"><div class="player"><div class="n">De Cuyper</div><div class="m">BHA · DEF · £5.8m</div><div class="m">23.4 xPts</div></div><div class="player"><div class="n">Hill</div><div class="m">BOU · DEF · £6.0m</div><div class="m">18.3 xPts</div></div><div class="player"><div class="n">Hall</div><div class="m">NEW · DEF · £5.2m</div><div class="m">18.1 xPts</div></div></div><div class="row"><div class="player"><div class="n">Verbruggen</div><div class="m">BHA · GK · £5.0m</div><div class="m">22.2 xPts</div></div></div></div>
+<h2>Bench (auto-sub order)</h2>
+<div class="pitch"><div class="row"><div class="player"><div class="n">1. Tzolakis</div><div class="m">HUL · GK · £4.7m</div><div class="m">18.4 xPts</div></div><div class="player"><div class="n">2. Silva</div><div class="m">BOU · DEF · £5.3m</div><div class="m">17.5 xPts</div></div><div class="player"><div class="n">3. Hume</div><div class="m">SUN · DEF · £4.2m</div><div class="m">16.9 xPts</div></div><div class="player"><div class="n">4. Slater</div><div class="m">HUL · MID · £4.5m</div><div class="m">13.1 xPts</div></div></div></div>
+<h2>Squad detail</h2>
+<div class="panel"><div class="tbl" id="squad-table"><p class="empty">Loading squad…</p></div></div>
+</section>
 
-<h2 id="squad-detail">Squad detail</h2>
-<table><thead><tr><th>Player</th><th>Team</th><th>Pos</th><th>Role</th>
-<th class="num">Cost</th><th class="num">xPts GW18</th>
-<th class="num">xPts 4GW</th><th class="num">Form</th>
-<th class="num">xGI/90</th><th class="num">Mins</th><th>Fixtures</th></tr></thead>
-<tbody><tr class=""><td>Verbruggen</td><td>BHA</td><td>GK</td><td>XI</td><td class="num">£5.0m</td><td class="num">5.48</td><td class="num">22.25</td><td class="num">6.3</td><td class="num">0.01</td><td class="num">1530</td><td>GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)</td></tr><tr class=""><td>De Cuyper</td><td>BHA</td><td>DEF</td><td>XI</td><td class="num">£5.8m</td><td class="num">5.75</td><td class="num">23.35</td><td class="num">6.5</td><td class="num">0.50</td><td class="num">1394</td><td>GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)</td></tr><tr class=""><td>Hill</td><td>BOU</td><td>DEF</td><td>XI</td><td class="num">£6.0m</td><td class="num">4.70</td><td class="num">18.29</td><td class="num">5.0</td><td class="num">0.14</td><td class="num">1530</td><td>GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)</td></tr><tr class=""><td>Hall</td><td>NEW</td><td>DEF</td><td>XI</td><td class="num">£5.2m</td><td class="num">4.80</td><td class="num">18.13</td><td class="num">5.3</td><td class="num">0.14</td><td class="num">1529</td><td>GW18 vNFO (FDR2); GW19 @CHE (FDR4); GW20 @MUN (FDR3); GW21 vFUL (FDR2)</td></tr><tr class=""><td>Barnes</td><td>NEW</td><td>MID</td><td>XI (VC)</td><td class="num">£6.6m</td><td class="num">6.54</td><td class="num">24.72</td><td class="num">8.2</td><td class="num">0.48</td><td class="num">1495</td><td>GW18 vNFO (FDR2); GW19 @CHE (FDR4); GW20 @MUN (FDR3); GW21 vFUL (FDR2)</td></tr><tr class=""><td>B.Fernandes</td><td>MUN</td><td>MID</td><td>XI</td><td class="num">£11.7m</td><td class="num">5.51</td><td class="num">20.51</td><td class="num">6.5</td><td class="num">0.71</td><td class="num">1350</td><td>GW18 vSUN (FDR2); GW19 @BHA (FDR4); GW20 vNEW (FDR3); GW21 @AVL (FDR3)</td></tr><tr class=""><td>Gomez</td><td>BHA</td><td>MID</td><td>XI</td><td class="num">£5.1m</td><td class="num">4.88</td><td class="num">19.84</td><td class="num">6.2</td><td class="num">0.38</td><td class="num">1414</td><td>GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)</td></tr><tr class=""><td>Manzambi</td><td>AVL</td><td>MID</td><td>XI</td><td class="num">£6.3m</td><td class="num">4.22</td><td class="num">17.71</td><td class="num">7.0</td><td class="num">0.51</td><td class="num">961</td><td>GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)</td></tr><tr class=""><td>Haaland</td><td>MCI</td><td>FWD</td><td>XI (C)</td><td class="num">£15.9m</td><td class="num">7.05</td><td class="num">28.64</td><td class="num">9.0</td><td class="num">0.88</td><td class="num">1519</td><td>GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)</td></tr><tr class=""><td>Calvert-Lewin</td><td>LEE</td><td>FWD</td><td>XI</td><td class="num">£6.5m</td><td class="num">5.06</td><td class="num">20.25</td><td class="num">6.2</td><td class="num">0.67</td><td class="num">1479</td><td>GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)</td></tr><tr class=""><td>N.Jackson</td><td>AVL</td><td>FWD</td><td>XI</td><td class="num">£7.0m</td><td class="num">4.57</td><td class="num">19.17</td><td class="num">6.0</td><td class="num">0.62</td><td class="num">1261</td><td>GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)</td></tr><tr class="bench"><td>Tzolakis</td><td>HUL</td><td>GK</td><td>BENCH 1</td><td class="num">£4.7m</td><td class="num">4.75</td><td class="num">18.43</td><td class="num">4.8</td><td class="num">0.00</td><td class="num">1530</td><td>GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)</td></tr><tr class="bench"><td>Silva</td><td>BOU</td><td>DEF</td><td>BENCH 2</td><td class="num">£5.3m</td><td class="num">4.51</td><td class="num">17.54</td><td class="num">4.7</td><td class="num">0.22</td><td class="num">1530</td><td>GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)</td></tr><tr class="bench"><td>Hume</td><td>SUN</td><td>DEF</td><td>BENCH 3</td><td class="num">£4.2m</td><td class="num">4.28</td><td class="num">16.86</td><td class="num">5.8</td><td class="num">0.26</td><td class="num">1270</td><td>GW18 @MUN (FDR3); GW19 vHUL (FDR3); GW20 vLIV (FDR4); GW21 @CHE (FDR4)</td></tr><tr class="bench"><td>Slater</td><td>HUL</td><td>MID</td><td>BENCH 4</td><td class="num">£4.5m</td><td class="num">3.37</td><td class="num">13.07</td><td class="num">4.0</td><td class="num">0.12</td><td class="num">1476</td><td>GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)</td></tr></tbody></table>
+<section id="planner" aria-labelledby="planner-h">
+<h2 id="planner-h">🧭 Planner — lock, ban, captain, formation, budget</h2>
+<p class="note">Lock players who must be in the 15, ban players who must not,
+force a captain/formation/budget. Validation (quotas, ≤3 per club, budget,
+formation bounds) runs instantly; then copy the generated command to re-solve
+to proven optimality. Search the top-80 pool by xPts to lock/ban players
+outside the current squad.</p>
+<div class="panel">
+ <div class="controls">
+  <label>Budget (£m)<input id="budget" type="number" min="60" max="120" step="0.5"
+    value="100.0"></label>
+  <label>Formation<select id="formation">
+   <option value="">Any legal formation</option>
+   <option>3-4-3</option><option>3-5-2</option><option>4-3-3</option>
+   <option>4-4-2</option><option>4-5-1</option><option>5-3-2</option>
+   <option>5-4-1</option></select></label>
+  <label>Force captain<select id="captain"><option value="">Solver's choice</option></select></label>
+  <label>Search pool<input id="pool-q" type="search" placeholder="e.g. Haaland, MCI…" autocomplete="off"></label>
+  <button id="clear-plan" type="button">Clear locks/bans</button>
+ </div>
+ <p class="note" id="plan-summary" aria-live="polite" style="margin-top:14px"></p>
+ <div id="plan-errors" aria-live="polite"></div>
+ <label for="cmd" class="note">Re-solve command (copy &amp; run from the project root)</label>
+ <code class="cmd" id="cmd">python -m src.main</code>
+ <button id="copy-cmd" class="btn-primary" type="button">Copy command</button>
+ <span class="note" id="copy-note" aria-live="polite"></span>
+ <h3 style="margin-top:22px">Player pool (top 80 by horizon xPts)</h3>
+ <div class="tbl" id="pool-table"><p class="empty">Loading pool…</p></div>
+</div>
+</section>
 
-<h2 id="ilp-vs-greedy">ILP vs greedy baseline</h2>
-<table><thead><tr><th>Method</th><th class="num">Cost</th><th>Formation</th>
-<th>Captain</th><th class="num">Objective xPts</th>
-<th class="num">XI+captain xPts</th><th class="num">GW18 XI+captain</th></tr></thead>
+<section id="chips" aria-labelledby="chips-h">
+<h2 id="chips-h">🃏 Chip planner &amp; captain ranking</h2>
+<p class="note">Transparent rules from <code>src/planner.py</code>: bench-boost
+strength from bench xPts, triple-captain from captain ceiling, wildcard/free-hit
+from unavailable/blanking XI players vs your free transfers. Adjust your
+situation and the advice updates.</p>
+<div class="panel">
+ <div class="controls">
+  <label>Free transfers<input id="ft" type="number" min="0" max="5" step="1" value="1"></label>
+  <label>Bank (£m)<input id="bank" type="number" min="0" max="50" step="0.1"
+    value="0.2"></label>
+  <span class="note" id="chips-label">Chips available</span>
+  <span role="group" aria-labelledby="chips-label">
+   <label class="check" style="display:inline-flex;gap:6px;margin-right:10px">
+    <input type="checkbox" class="chip-avail" value="wildcard" checked> Wildcard</label>
+   <label class="check" style="display:inline-flex;gap:6px;margin-right:10px">
+    <input type="checkbox" class="chip-avail" value="free_hit" checked> Free Hit</label>
+   <label class="check" style="display:inline-flex;gap:6px;margin-right:10px">
+    <input type="checkbox" class="chip-avail" value="bench_boost" checked> Bench Boost</label>
+   <label class="check" style="display:inline-flex;gap:6px">
+    <input type="checkbox" class="chip-avail" value="triple_captain" checked> Triple Captain</label>
+  </span>
+ </div>
+ <div id="chip-advice" aria-live="polite"><p class="empty">Loading chip advice…</p></div>
+ <h3 style="margin-top:22px">Captain ranking (next GW)</h3>
+ <div id="captain-list"><p class="empty">Loading captain ranking…</p></div>
+</div>
+</section>
+
+<section id="scenarios" aria-labelledby="scenarios-h">
+<h2 id="scenarios-h">ILP vs greedy baseline</h2>
+<div class="panel"><div class="tbl"><table><thead><tr><th scope="col">Method</th>
+<th scope="col" class="num">Cost</th><th scope="col">Formation</th>
+<th scope="col">Captain</th><th scope="col" class="num">Objective xPts</th>
+<th scope="col" class="num">XI+captain xPts</th>
+<th scope="col" class="num">GW18 XI+captain</th></tr></thead>
 <tbody>
 <tr><td>ILP (PuLP/CBC)</td><td class="num">£99.8m</td>
 <td>3-4-3</td><td>Haaland</td>
@@ -294,193 +187,207 @@ availability) — see README.</div>
 <td class="num">270.19</td>
 <td class="num">260.22</td>
 <td class="num">65.11</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p class="note">Objective = XI xPts + captain xPts (double) + 0.15 × bench xPts
 over GW18–21. The greedy baseline picks by
 xPts-per-million respecting all rules, then applies best-improving swaps until
 stuck in a local optimum; its XI/captain are chosen optimally for its 15, so
 the gap is purely squad selection. ILP is provably optimal for
-this xPts model (CBC status: Optimal).</p>
+this xPts model (CBC status: Optimal).</p></div>
 
-<h2 id="sensitivity">Sensitivity scenarios</h2>
+<h2>Sensitivity scenarios — compare any two</h2>
+<div class="panel">
 <svg viewBox="0 0 980 182" width="100%" role="img" aria-label="Scenario objective xPts chart"><text x="0" y="22" fill="#e2e8f0" font-size="13">Budget £95.0m</text><rect x="300" y="6" width="484" height="20" rx="4" fill="#64748b"/><text x="792" y="22" fill="#e2e8f0" font-size="13">268.2</text><text x="0" y="56" fill="#e2e8f0" font-size="13">Base £100.0m</text><rect x="300" y="40" width="532" height="20" rx="4" fill="#38bdf8"/><text x="840" y="56" fill="#e2e8f0" font-size="13">271.4</text><text x="0" y="90" fill="#e2e8f0" font-size="13">Budget £105.0m</text><rect x="300" y="74" width="548" height="20" rx="4" fill="#64748b"/><text x="856" y="90" fill="#e2e8f0" font-size="13">272.4</text><text x="0" y="124" fill="#e2e8f0" font-size="13">No premium (£12.0m+ excluded)</text><rect x="300" y="108" width="316" height="20" rx="4" fill="#64748b"/><text x="624" y="124" fill="#e2e8f0" font-size="13">257.3</text><text x="0" y="158" fill="#e2e8f0" font-size="13">No Haaland</text><rect x="300" y="142" width="316" height="20" rx="4" fill="#64748b"/><text x="624" y="158" fill="#e2e8f0" font-size="13">257.3</text></svg>
-<table><thead><tr><th>Scenario</th><th class="num">Cost</th><th>Formation</th>
-<th>Captain</th><th class="num">Objective xPts</th>
-<th class="num">XI+captain xPts</th></tr></thead>
-<tbody><tr><td>Budget £95.0m</td><td class="num">£94.7m</td><td>4-3-3</td><td>Haaland</td><td class="num">268.23</td><td class="num">258.52</td></tr><tr><td>Base £100.0m</td><td class="num">£99.8m</td><td>3-4-3</td><td>Haaland</td><td class="num">271.38</td><td class="num">261.49</td></tr><tr><td>Budget £105.0m</td><td class="num">£105.0m</td><td>4-3-3</td><td>Haaland</td><td class="num">272.43</td><td class="num">262.18</td></tr><tr><td>No premium (£12.0m+ excluded)</td><td class="num">£96.1m</td><td>5-3-2</td><td>Barnes</td><td class="num">257.27</td><td class="num">247.17</td></tr><tr><td>No Haaland</td><td class="num">£96.1m</td><td>5-3-2</td><td>Barnes</td><td class="num">257.27</td><td class="num">247.17</td></tr></tbody></table>
+<div class="tbl"><table><thead><tr><th scope="col">Scenario</th>
+<th scope="col" class="num">Cost</th><th scope="col">Formation</th>
+<th scope="col">Captain</th><th scope="col" class="num">Objective xPts</th>
+<th scope="col" class="num">XI+captain xPts</th></tr></thead>
+<tbody><tr><td>Budget £95.0m</td><td class="num">£94.7m</td><td>4-3-3</td><td>Haaland</td><td class="num">268.23</td><td class="num">258.52</td></tr><tr><td>Base £100.0m</td><td class="num">£99.8m</td><td>3-4-3</td><td>Haaland</td><td class="num">271.38</td><td class="num">261.49</td></tr><tr><td>Budget £105.0m</td><td class="num">£105.0m</td><td>4-3-3</td><td>Haaland</td><td class="num">272.43</td><td class="num">262.18</td></tr><tr><td>No premium (£12.0m+ excluded)</td><td class="num">£96.1m</td><td>5-3-2</td><td>Barnes</td><td class="num">257.27</td><td class="num">247.17</td></tr><tr><td>No Haaland</td><td class="num">£96.1m</td><td>5-3-2</td><td>Barnes</td><td class="num">257.27</td><td class="num">247.17</td></tr></tbody></table></div>
+<div class="controls" style="margin-top:16px">
+ <label>Compare<select id="scen-a"></select></label>
+ <label>against<select id="scen-b"></select></label>
+</div>
+<div id="scen-diff" aria-live="polite" style="margin-top:12px"></div>
 <p class="note">“No premium” excludes every player priced £12.0m+ (the
 Haaland-type bracket); “No Haaland” excludes Haaland only. Extra budget buys
 diminishing xPts — see README for interpretation and limitations. xPts are
 model estimates, not guarantees; prices/form change daily, so re-run before
 any deadline.</p>
-</main>
+</div>
+</section>
+</main></div>
 <script>
-/* Enhancement layer (added in redesign): search, sort, slider, tooltips,
-   density, reveal. Original data/logic scripts above are untouched. */
-(function(){
 "use strict";
-var project=document.body.getAttribute("data-project");
-var reduced=false;try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
-/* wrap tables for horizontal scroll on small screens */
-function wrapTables(root){
-  (root||document).querySelectorAll("table").forEach(function(t){
-    if(t.parentElement&&t.parentElement.classList.contains("table-wrap"))return;
-    if(t.parentElement&&t.parentElement.style&&t.parentElement.style.overflow==="auto")return;
-    var w=document.createElement("div");w.className="table-wrap";
-    t.parentNode.insertBefore(w,t);w.appendChild(t);
-  });
+const D={"squad": [{"id": null, "name": "Verbruggen", "team": "BHA", "position": "GK", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 5.0, "xpts_next_gw": 5.477, "xpts_horizon": 22.249, "form": 6.3, "xgi_per_90": 0.01, "minutes": 1530, "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Verbruggen"}, {"id": null, "name": "De Cuyper", "team": "BHA", "position": "DEF", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 5.8, "xpts_next_gw": 5.748, "xpts_horizon": 23.35, "form": 6.5, "xgi_per_90": 0.5, "minutes": 1394, "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "De Cuyper"}, {"id": null, "name": "Hill", "team": "BOU", "position": "DEF", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 6.0, "xpts_next_gw": 4.703, "xpts_horizon": 18.291, "form": 5.0, "xgi_per_90": 0.14, "minutes": 1530, "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Hill"}, {"id": null, "name": "Hall", "team": "NEW", "position": "DEF", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 5.2, "xpts_next_gw": 4.802, "xpts_horizon": 18.134, "form": 5.3, "xgi_per_90": 0.14, "minutes": 1529, "availability": 1.0, "fixtures": "GW18 vNFO (FDR2); GW19 @CHE (FDR4); GW20 @MUN (FDR3); GW21 vFUL (FDR2)", "key": "Hall"}, {"id": null, "name": "Barnes", "team": "NEW", "position": "MID", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": true, "cost": 6.6, "xpts_next_gw": 6.545, "xpts_horizon": 24.716, "form": 8.2, "xgi_per_90": 0.48, "minutes": 1495, "availability": 1.0, "fixtures": "GW18 vNFO (FDR2); GW19 @CHE (FDR4); GW20 @MUN (FDR3); GW21 vFUL (FDR2)", "key": "Barnes"}, {"id": null, "name": "B.Fernandes", "team": "MUN", "position": "MID", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 11.7, "xpts_next_gw": 5.514, "xpts_horizon": 20.511, "form": 6.5, "xgi_per_90": 0.71, "minutes": 1350, "availability": 1.0, "fixtures": "GW18 vSUN (FDR2); GW19 @BHA (FDR4); GW20 vNEW (FDR3); GW21 @AVL (FDR3)", "key": "B.Fernandes"}, {"id": null, "name": "Gomez", "team": "BHA", "position": "MID", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 5.1, "xpts_next_gw": 4.885, "xpts_horizon": 19.845, "form": 6.2, "xgi_per_90": 0.38, "minutes": 1414, "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Gomez"}, {"id": null, "name": "Manzambi", "team": "AVL", "position": "MID", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 6.3, "xpts_next_gw": 4.224, "xpts_horizon": 17.712, "form": 7.0, "xgi_per_90": 0.51, "minutes": 961, "availability": 1.0, "fixtures": "GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)", "key": "Manzambi"}, {"id": null, "name": "Haaland", "team": "MCI", "position": "FWD", "role": "XI", "bench_order": null, "is_captain": true, "is_vice_captain": false, "cost": 15.9, "xpts_next_gw": 7.049, "xpts_horizon": 28.635, "form": 9.0, "xgi_per_90": 0.88, "minutes": 1519, "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Haaland"}, {"id": null, "name": "Calvert-Lewin", "team": "LEE", "position": "FWD", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 6.5, "xpts_next_gw": 5.063, "xpts_horizon": 20.245, "form": 6.2, "xgi_per_90": 0.67, "minutes": 1479, "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Calvert-Lewin"}, {"id": null, "name": "N.Jackson", "team": "AVL", "position": "FWD", "role": "XI", "bench_order": null, "is_captain": false, "is_vice_captain": false, "cost": 7.0, "xpts_next_gw": 4.572, "xpts_horizon": 19.17, "form": 6.0, "xgi_per_90": 0.62, "minutes": 1261, "availability": 1.0, "fixtures": "GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)", "key": "N.Jackson"}, {"id": null, "name": "Tzolakis", "team": "HUL", "position": "GK", "role": "BENCH", "bench_order": 1, "is_captain": false, "is_vice_captain": false, "cost": 4.7, "xpts_next_gw": 4.747, "xpts_horizon": 18.425, "form": 4.8, "xgi_per_90": 0.0, "minutes": 1530, "availability": 1.0, "fixtures": "GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)", "key": "Tzolakis"}, {"id": null, "name": "Silva", "team": "BOU", "position": "DEF", "role": "BENCH", "bench_order": 2, "is_captain": false, "is_vice_captain": false, "cost": 5.3, "xpts_next_gw": 4.511, "xpts_horizon": 17.542, "form": 4.7, "xgi_per_90": 0.22, "minutes": 1530, "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Silva"}, {"id": null, "name": "Hume", "team": "SUN", "position": "DEF", "role": "BENCH", "bench_order": 3, "is_captain": false, "is_vice_captain": false, "cost": 4.2, "xpts_next_gw": 4.28, "xpts_horizon": 16.858, "form": 5.8, "xgi_per_90": 0.26, "minutes": 1270, "availability": 1.0, "fixtures": "GW18 @MUN (FDR3); GW19 vHUL (FDR3); GW20 vLIV (FDR4); GW21 @CHE (FDR4)", "key": "Hume"}, {"id": null, "name": "Slater", "team": "HUL", "position": "MID", "role": "BENCH", "bench_order": 4, "is_captain": false, "is_vice_captain": false, "cost": 4.5, "xpts_next_gw": 3.368, "xpts_horizon": 13.072, "form": 4.0, "xgi_per_90": 0.12, "minutes": 1476, "availability": 1.0, "fixtures": "GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)", "key": "Slater"}], "pool": [{"id": null, "name": "Haaland", "team": "MCI", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 15.9, "xpts_next_gw": 7.049, "xpts_horizon": 28.635, "form": 9.0, "xgi_per_90": "0.88", "minutes": "1519", "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Haaland"}, {"id": null, "name": "Barnes", "team": "NEW", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.6, "xpts_next_gw": 6.545, "xpts_horizon": 24.716, "form": 8.2, "xgi_per_90": "0.48", "minutes": "1495", "availability": 1.0, "fixtures": "GW18 vNFO (FDR2); GW19 @CHE (FDR4); GW20 @MUN (FDR3); GW21 vFUL (FDR2)", "key": "Barnes"}, {"id": null, "name": "De Cuyper", "team": "BHA", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.8, "xpts_next_gw": 5.748, "xpts_horizon": 23.35, "form": 6.5, "xgi_per_90": "0.5", "minutes": "1394", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "De Cuyper"}, {"id": null, "name": "Verbruggen", "team": "BHA", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.0, "xpts_next_gw": 5.477, "xpts_horizon": 22.249, "form": 6.3, "xgi_per_90": "0.01", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Verbruggen"}, {"id": null, "name": "Vuskovic", "team": "BHA", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.6, "xpts_next_gw": 5.055, "xpts_horizon": 20.536, "form": 5.5, "xgi_per_90": "0.13", "minutes": "1470", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Vuskovic"}, {"id": null, "name": "B.Fernandes", "team": "MUN", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 11.7, "xpts_next_gw": 5.514, "xpts_horizon": 20.511, "form": 6.5, "xgi_per_90": "0.71", "minutes": "1350", "availability": 1.0, "fixtures": "GW18 vSUN (FDR2); GW19 @BHA (FDR4); GW20 vNEW (FDR3); GW21 @AVL (FDR3)", "key": "B.Fernandes"}, {"id": null, "name": "Calvert-Lewin", "team": "LEE", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.5, "xpts_next_gw": 5.063, "xpts_horizon": 20.245, "form": 6.2, "xgi_per_90": "0.67", "minutes": "1479", "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Calvert-Lewin"}, {"id": null, "name": "Gomez", "team": "BHA", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.1, "xpts_next_gw": 4.885, "xpts_horizon": 19.845, "form": 6.2, "xgi_per_90": "0.38", "minutes": "1414", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Gomez"}, {"id": null, "name": "Gro\u00df", "team": "BHA", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.4, "xpts_next_gw": 4.771, "xpts_horizon": 19.383, "form": 4.8, "xgi_per_90": "0.57", "minutes": "1510", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Gro\u00df"}, {"id": null, "name": "N.Jackson", "team": "AVL", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 7.0, "xpts_next_gw": 4.572, "xpts_horizon": 19.17, "form": 6.0, "xgi_per_90": "0.62", "minutes": "1261", "availability": 1.0, "fixtures": "GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)", "key": "N.Jackson"}, {"id": null, "name": "Tzolakis", "team": "HUL", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.7, "xpts_next_gw": 4.747, "xpts_horizon": 18.425, "form": 4.8, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)", "key": "Tzolakis"}, {"id": null, "name": "Hill", "team": "BOU", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.0, "xpts_next_gw": 4.703, "xpts_horizon": 18.291, "form": 5.0, "xgi_per_90": "0.14", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Hill"}, {"id": null, "name": "Trafford", "team": "LEE", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.2, "xpts_next_gw": 4.538, "xpts_horizon": 18.147, "form": 4.8, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Trafford"}, {"id": null, "name": "Hall", "team": "NEW", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.2, "xpts_next_gw": 4.802, "xpts_horizon": 18.134, "form": 5.3, "xgi_per_90": "0.14", "minutes": "1529", "availability": 1.0, "fixtures": "GW18 vNFO (FDR2); GW19 @CHE (FDR4); GW20 @MUN (FDR3); GW21 vFUL (FDR2)", "key": "Hall"}, {"id": null, "name": "Manzambi", "team": "AVL", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.3, "xpts_next_gw": 4.224, "xpts_horizon": 17.712, "form": 7.0, "xgi_per_90": "0.51", "minutes": "961", "availability": 1.0, "fixtures": "GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)", "key": "Manzambi"}, {"id": null, "name": "Silva", "team": "BOU", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.3, "xpts_next_gw": 4.511, "xpts_horizon": 17.542, "form": 4.7, "xgi_per_90": "0.22", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Silva"}, {"id": null, "name": "Muharemovi\u0107", "team": "LEE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.5, "xpts_next_gw": 4.371, "xpts_horizon": 17.48, "form": 4.7, "xgi_per_90": "0.09", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Muharemovi\u0107"}, {"id": null, "name": "Wirtz", "team": "LIV", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 8.1, "xpts_next_gw": 4.169, "xpts_horizon": 17.444, "form": 4.8, "xgi_per_90": "0.51", "minutes": "1340", "availability": 1.0, "fixtures": "GW18 @AVL (FDR3); GW19 vCOV (FDR2); GW20 @SUN (FDR3); GW21 vCRY (FDR2)", "key": "Wirtz"}, {"id": null, "name": "Hume", "team": "SUN", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.2, "xpts_next_gw": 4.28, "xpts_horizon": 16.858, "form": 5.8, "xgi_per_90": "0.26", "minutes": "1270", "availability": 1.0, "fixtures": "GW18 @MUN (FDR3); GW19 vHUL (FDR3); GW20 vLIV (FDR4); GW21 @CHE (FDR4)", "key": "Hume"}, {"id": null, "name": "Ajayi", "team": "HUL", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.2, "xpts_next_gw": 4.322, "xpts_horizon": 16.774, "form": 4.8, "xgi_per_90": "0.08", "minutes": "1481", "availability": 1.0, "fixtures": "GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)", "key": "Ajayi"}, {"id": null, "name": "Neto", "team": "CHE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.6, "xpts_next_gw": 4.09, "xpts_horizon": 16.368, "form": 5.2, "xgi_per_90": "0.38", "minutes": "1206", "availability": 1.0, "fixtures": "GW18 @IPS (FDR2); GW19 vNEW (FDR3); GW20 @CRY (FDR2); GW21 vSUN (FDR2)", "key": "Neto"}, {"id": null, "name": "Ajer", "team": "BRE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.7, "xpts_next_gw": 4.304, "xpts_horizon": 16.243, "form": 4.5, "xgi_per_90": "0.13", "minutes": "1440", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "Ajer"}, {"id": null, "name": "Bogle", "team": "LEE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.9, "xpts_next_gw": 4.041, "xpts_horizon": 16.158, "form": 3.8, "xgi_per_90": "0.29", "minutes": "1345", "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Bogle"}, {"id": null, "name": "Gibbs-White", "team": "NFO", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 8.0, "xpts_next_gw": 4.029, "xpts_horizon": 16.125, "form": 4.7, "xgi_per_90": "0.58", "minutes": "1350", "availability": 1.0, "fixtures": "GW18 @NEW (FDR3); GW19 vFUL (FDR2); GW20 vHUL (FDR3); GW21 @MCI (FDR5)", "key": "Gibbs-White"}, {"id": null, "name": "Suzuki", "team": "AVL", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.1, "xpts_next_gw": 3.771, "xpts_horizon": 15.809, "form": 4.3, "xgi_per_90": "0.0", "minutes": "1440", "availability": 1.0, "fixtures": "GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)", "key": "Suzuki"}, {"id": null, "name": "Szoboszlai", "team": "LIV", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.9, "xpts_next_gw": 3.763, "xpts_horizon": 15.744, "form": 4.8, "xgi_per_90": "0.48", "minutes": "1188", "availability": 1.0, "fixtures": "GW18 @AVL (FDR3); GW19 vCOV (FDR2); GW20 @SUN (FDR3); GW21 vCRY (FDR2)", "key": "Szoboszlai"}, {"id": null, "name": "Elvedi", "team": "LEE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.5, "xpts_next_gw": 3.931, "xpts_horizon": 15.719, "form": 5.2, "xgi_per_90": "0.12", "minutes": "1298", "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Elvedi"}, {"id": null, "name": "Kinsky", "team": "TOT", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.5, "xpts_next_gw": 3.839, "xpts_horizon": 15.612, "form": 4.0, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 vBHA (FDR4); GW19 @MCI (FDR5); GW20 @FUL (FDR2); GW21 vLEE (FDR3)", "key": "Kinsky"}, {"id": null, "name": "O.Dango", "team": "BRE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.4, "xpts_next_gw": 4.123, "xpts_horizon": 15.561, "form": 6.7, "xgi_per_90": "0.44", "minutes": "951", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "O.Dango"}, {"id": null, "name": "Horn\u00ed\u010dek", "team": "NEW", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.0, "xpts_next_gw": 4.09, "xpts_horizon": 15.446, "form": 4.2, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 vNFO (FDR2); GW19 @CHE (FDR4); GW20 @MUN (FDR3); GW21 vFUL (FDR2)", "key": "Horn\u00ed\u010dek"}, {"id": null, "name": "Mukiele", "team": "SUN", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.3, "xpts_next_gw": 3.906, "xpts_horizon": 15.385, "form": 4.8, "xgi_per_90": "0.17", "minutes": "1310", "availability": 1.0, "fixtures": "GW18 @MUN (FDR3); GW19 vHUL (FDR3); GW20 vLIV (FDR4); GW21 @CHE (FDR4)", "key": "Mukiele"}, {"id": null, "name": "Gabriel", "team": "ARS", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 8.4, "xpts_next_gw": 3.887, "xpts_horizon": 15.336, "form": 3.0, "xgi_per_90": "0.15", "minutes": "1440", "availability": 1.0, "fixtures": "GW18 @FUL (FDR2); GW19 vIPS (FDR2); GW20 vBRE (FDR3); GW21 @HUL (FDR3)", "key": "Gabriel"}, {"id": null, "name": "Jacquet", "team": "LIV", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.3, "xpts_next_gw": 3.64, "xpts_horizon": 15.232, "form": 3.7, "xgi_per_90": "0.09", "minutes": "1492", "availability": 1.0, "fixtures": "GW18 @AVL (FDR3); GW19 vCOV (FDR2); GW20 @SUN (FDR3); GW21 vCRY (FDR2)", "key": "Jacquet"}, {"id": null, "name": "F.Kad\u0131o\u011flu", "team": "BHA", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.3, "xpts_next_gw": 3.731, "xpts_horizon": 15.157, "form": 5.3, "xgi_per_90": "0.11", "minutes": "1005", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "F.Kad\u0131o\u011flu"}, {"id": null, "name": "\u00d8degaard", "team": "ARS", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.8, "xpts_next_gw": 3.826, "xpts_horizon": 15.096, "form": 3.7, "xgi_per_90": "0.52", "minutes": "1293", "availability": 1.0, "fixtures": "GW18 @FUL (FDR2); GW19 vIPS (FDR2); GW20 vBRE (FDR3); GW21 @HUL (FDR3)", "key": "\u00d8degaard"}, {"id": null, "name": "Barry", "team": "EVE", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.7, "xpts_next_gw": 3.654, "xpts_horizon": 15.089, "form": 3.5, "xgi_per_90": "0.66", "minutes": "1422", "availability": 1.0, "fixtures": "GW18 vMCI (FDR4); GW19 @LEE (FDR4); GW20 vAVL (FDR3); GW21 @COV (FDR2)", "key": "Barry"}, {"id": null, "name": "Van Hecke", "team": "TOT", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.1, "xpts_next_gw": 3.686, "xpts_horizon": 14.99, "form": 3.5, "xgi_per_90": "0.19", "minutes": "1395", "availability": 1.0, "fixtures": "GW18 vBHA (FDR4); GW19 @MCI (FDR5); GW20 @FUL (FDR2); GW21 vLEE (FDR3)", "key": "Van Hecke"}, {"id": null, "name": "Tavernier", "team": "BOU", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.7, "xpts_next_gw": 3.853, "xpts_horizon": 14.985, "form": 3.3, "xgi_per_90": "0.55", "minutes": "1364", "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Tavernier"}, {"id": null, "name": "O'Nien", "team": "SUN", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 3.9, "xpts_next_gw": 3.793, "xpts_horizon": 14.938, "form": 5.5, "xgi_per_90": "0.15", "minutes": "997", "availability": 1.0, "fixtures": "GW18 @MUN (FDR3); GW19 vHUL (FDR3); GW20 vLIV (FDR4); GW21 @CHE (FDR4)", "key": "O'Nien"}, {"id": null, "name": "A.Becker", "team": "LIV", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.5, "xpts_next_gw": 3.549, "xpts_horizon": 14.85, "form": 3.2, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @AVL (FDR3); GW19 vCOV (FDR2); GW20 @SUN (FDR3); GW21 vCRY (FDR2)", "key": "A.Becker"}, {"id": null, "name": "Dewsbury-Hall", "team": "EVE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.7, "xpts_next_gw": 3.588, "xpts_horizon": 14.814, "form": 3.8, "xgi_per_90": "0.36", "minutes": "1501", "availability": 1.0, "fixtures": "GW18 vMCI (FDR4); GW19 @LEE (FDR4); GW20 vAVL (FDR3); GW21 @COV (FDR2)", "key": "Dewsbury-Hall"}, {"id": null, "name": "Rogers", "team": "CHE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 8.1, "xpts_next_gw": 3.684, "xpts_horizon": 14.745, "form": 3.2, "xgi_per_90": "0.39", "minutes": "1420", "availability": 1.0, "fixtures": "GW18 @IPS (FDR2); GW19 vNEW (FDR3); GW20 @CRY (FDR2); GW21 vSUN (FDR2)", "key": "Rogers"}, {"id": null, "name": "Kayode", "team": "BRE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.5, "xpts_next_gw": 3.906, "xpts_horizon": 14.743, "form": 4.2, "xgi_per_90": "0.17", "minutes": "1371", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "Kayode"}, {"id": null, "name": "Kelleher", "team": "BRE", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.0, "xpts_next_gw": 3.823, "xpts_horizon": 14.429, "form": 3.7, "xgi_per_90": "0.0", "minutes": "1380", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "Kelleher"}, {"id": null, "name": "Havertz", "team": "ARS", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 7.5, "xpts_next_gw": 3.627, "xpts_horizon": 14.311, "form": 4.2, "xgi_per_90": "0.45", "minutes": "1147", "availability": 1.0, "fixtures": "GW18 @FUL (FDR2); GW19 vIPS (FDR2); GW20 vBRE (FDR3); GW21 @HUL (FDR3)", "key": "Havertz"}, {"id": null, "name": "Enzo", "team": "MCI", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.8, "xpts_next_gw": 3.507, "xpts_horizon": 14.247, "form": 5.3, "xgi_per_90": "0.41", "minutes": "1067", "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Enzo"}, {"id": null, "name": "Gvardiol", "team": "MCI", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.5, "xpts_next_gw": 3.467, "xpts_horizon": 14.084, "form": 4.3, "xgi_per_90": "0.26", "minutes": "1186", "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Gvardiol"}, {"id": null, "name": "Justin", "team": "LEE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.6, "xpts_next_gw": 3.508, "xpts_horizon": 14.027, "form": 3.3, "xgi_per_90": "0.15", "minutes": "1422", "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Justin"}, {"id": null, "name": "Branthwaite", "team": "EVE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.5, "xpts_next_gw": 3.396, "xpts_horizon": 14.023, "form": 3.7, "xgi_per_90": "0.11", "minutes": "1429", "availability": 1.0, "fixtures": "GW18 vMCI (FDR4); GW19 @LEE (FDR4); GW20 vAVL (FDR3); GW21 @COV (FDR2)", "key": "Branthwaite"}, {"id": null, "name": "Roefs", "team": "SUN", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.8, "xpts_next_gw": 3.521, "xpts_horizon": 13.869, "form": 3.3, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @MUN (FDR3); GW19 vHUL (FDR3); GW20 vLIV (FDR4); GW21 @CHE (FDR4)", "key": "Roefs"}, {"id": null, "name": "Boscagli", "team": "BHA", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.5, "xpts_next_gw": 3.394, "xpts_horizon": 13.788, "form": 3.3, "xgi_per_90": "0.18", "minutes": "1125", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Boscagli"}, {"id": null, "name": "Evanilson", "team": "BOU", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.6, "xpts_next_gw": 3.528, "xpts_horizon": 13.719, "form": 2.7, "xgi_per_90": "0.52", "minutes": "1341", "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Evanilson"}, {"id": null, "name": "Egan", "team": "HUL", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 3.9, "xpts_next_gw": 3.513, "xpts_horizon": 13.635, "form": 3.8, "xgi_per_90": "0.12", "minutes": "1284", "availability": 1.0, "fixtures": "GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)", "key": "Egan"}, {"id": null, "name": "Lewis-Potter", "team": "BRE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.7, "xpts_next_gw": 3.566, "xpts_horizon": 13.458, "form": 3.5, "xgi_per_90": "0.35", "minutes": "1288", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "Lewis-Potter"}, {"id": null, "name": "Van den Berg", "team": "BRE", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.9, "xpts_next_gw": 3.557, "xpts_horizon": 13.425, "form": 4.8, "xgi_per_90": "0.06", "minutes": "948", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "Van den Berg"}, {"id": null, "name": "Maatsen", "team": "AVL", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.4, "xpts_next_gw": 3.165, "xpts_horizon": 13.27, "form": 4.2, "xgi_per_90": "0.14", "minutes": "1235", "availability": 1.0, "fixtures": "GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)", "key": "Maatsen"}, {"id": null, "name": "Anderson", "team": "MCI", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.2, "xpts_next_gw": 3.265, "xpts_horizon": 13.265, "form": 3.8, "xgi_per_90": "0.22", "minutes": "1392", "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Anderson"}, {"id": null, "name": "Isak", "team": "LIV", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 9.1, "xpts_next_gw": 3.164, "xpts_horizon": 13.24, "form": 2.0, "xgi_per_90": "0.72", "minutes": "1319", "availability": 1.0, "fixtures": "GW18 @AVL (FDR3); GW19 vCOV (FDR2); GW20 @SUN (FDR3); GW21 vCRY (FDR2)", "key": "Isak"}, {"id": null, "name": "Kostoulas", "team": "BHA", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.4, "xpts_next_gw": 3.253, "xpts_horizon": 13.214, "form": 4.0, "xgi_per_90": "0.43", "minutes": "1064", "availability": 1.0, "fixtures": "GW18 @TOT (FDR3); GW19 vMUN (FDR2); GW20 vBOU (FDR3); GW21 @BRE (FDR4)", "key": "Kostoulas"}, {"id": null, "name": "Maddison", "team": "TOT", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.3, "xpts_next_gw": 3.231, "xpts_horizon": 13.14, "form": 6.5, "xgi_per_90": "0.53", "minutes": "638", "availability": 1.0, "fixtures": "GW18 vBHA (FDR4); GW19 @MCI (FDR5); GW20 @FUL (FDR2); GW21 vLEE (FDR3)", "key": "Maddison"}, {"id": null, "name": "Slater", "team": "HUL", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.5, "xpts_next_gw": 3.368, "xpts_horizon": 13.072, "form": 4.0, "xgi_per_90": "0.12", "minutes": "1476", "availability": 1.0, "fixtures": "GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)", "key": "Slater"}, {"id": null, "name": "Palmer", "team": "CHE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 9.5, "xpts_next_gw": 3.238, "xpts_horizon": 12.959, "form": 2.8, "xgi_per_90": "0.37", "minutes": "1348", "availability": 1.0, "fixtures": "GW18 @IPS (FDR2); GW19 vNEW (FDR3); GW20 @CRY (FDR2); GW21 vSUN (FDR2)", "key": "Palmer"}, {"id": null, "name": "Delap", "team": "NFO", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.3, "xpts_next_gw": 3.217, "xpts_horizon": 12.875, "form": 4.0, "xgi_per_90": "0.49", "minutes": "1060", "availability": 1.0, "fixtures": "GW18 @NEW (FDR3); GW19 vFUL (FDR2); GW20 vHUL (FDR3); GW21 @MCI (FDR5)", "key": "Delap"}, {"id": null, "name": "Raya", "team": "ARS", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 6.2, "xpts_next_gw": 3.18, "xpts_horizon": 12.546, "form": 1.8, "xgi_per_90": "0.0", "minutes": "1419", "availability": 1.0, "fixtures": "GW18 @FUL (FDR2); GW19 vIPS (FDR2); GW20 vBRE (FDR3); GW21 @HUL (FDR3)", "key": "Raya"}, {"id": null, "name": "Petrovi\u0107", "team": "BOU", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.5, "xpts_next_gw": 3.203, "xpts_horizon": 12.456, "form": 2.7, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Petrovi\u0107"}, {"id": null, "name": "Donnarumma", "team": "MCI", "position": "GK", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.3, "xpts_next_gw": 3.06, "xpts_horizon": 12.43, "form": 2.8, "xgi_per_90": "0.0", "minutes": "1530", "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Donnarumma"}, {"id": null, "name": "Yeremy", "team": "CRY", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.5, "xpts_next_gw": 3.203, "xpts_horizon": 12.25, "form": 3.8, "xgi_per_90": "0.41", "minutes": "1070", "availability": 1.0, "fixtures": "GW18 vBOU (FDR3); GW19 @BRE (FDR4); GW20 vCHE (FDR3); GW21 @LIV (FDR4)", "key": "Yeremy"}, {"id": null, "name": "Caicedo", "team": "CHE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.3, "xpts_next_gw": 3.059, "xpts_horizon": 12.243, "form": 4.7, "xgi_per_90": "0.1", "minutes": "896", "availability": 1.0, "fixtures": "GW18 @IPS (FDR2); GW19 vNEW (FDR3); GW20 @CRY (FDR2); GW21 vSUN (FDR2)", "key": "Caicedo"}, {"id": null, "name": "Ampadu", "team": "LEE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.3, "xpts_next_gw": 3.051, "xpts_horizon": 12.2, "form": 3.2, "xgi_per_90": "0.12", "minutes": "1440", "availability": 1.0, "fixtures": "GW18 @HUL (FDR3); GW19 vEVE (FDR3); GW20 vMCI (FDR4); GW21 @TOT (FDR3)", "key": "Ampadu"}, {"id": null, "name": "Gu\u00e9hi", "team": "MCI", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.8, "xpts_next_gw": 2.997, "xpts_horizon": 12.175, "form": 3.0, "xgi_per_90": "0.12", "minutes": "1350", "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Gu\u00e9hi"}, {"id": null, "name": "White", "team": "ARS", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.2, "xpts_next_gw": 3.082, "xpts_horizon": 12.16, "form": 3.0, "xgi_per_90": "0.25", "minutes": "756", "availability": 1.0, "fixtures": "GW18 @FUL (FDR2); GW19 vIPS (FDR2); GW20 vBRE (FDR3); GW21 @HUL (FDR3)", "key": "White"}, {"id": null, "name": "Reinildo", "team": "SUN", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.4, "xpts_next_gw": 3.069, "xpts_horizon": 12.089, "form": 3.3, "xgi_per_90": "0.06", "minutes": "1422", "availability": 1.0, "fixtures": "GW18 @MUN (FDR3); GW19 vHUL (FDR3); GW20 vLIV (FDR4); GW21 @CHE (FDR4)", "key": "Reinildo"}, {"id": null, "name": "Anthony", "team": "BRE", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.9, "xpts_next_gw": 3.189, "xpts_horizon": 12.037, "form": 3.7, "xgi_per_90": "0.41", "minutes": "1051", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "Anthony"}, {"id": null, "name": "Mbeumo", "team": "MUN", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 7.5, "xpts_next_gw": 3.235, "xpts_horizon": 12.033, "form": 2.5, "xgi_per_90": "0.67", "minutes": "1246", "availability": 1.0, "fixtures": "GW18 vSUN (FDR2); GW19 @BHA (FDR4); GW20 vNEW (FDR3); GW21 @AVL (FDR3)", "key": "Mbeumo"}, {"id": null, "name": "Adams", "team": "BOU", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.0, "xpts_next_gw": 3.089, "xpts_horizon": 12.013, "form": 3.7, "xgi_per_90": "0.07", "minutes": "1307", "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Adams"}, {"id": null, "name": "Smith", "team": "BOU", "position": "DEF", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 4.5, "xpts_next_gw": 3.084, "xpts_horizon": 11.993, "form": 3.0, "xgi_per_90": "0.1", "minutes": "1382", "availability": 1.0, "fixtures": "GW18 @CRY (FDR2); GW19 vAVL (FDR3); GW20 @BHA (FDR4); GW21 vIPS (FDR2)", "key": "Smith"}, {"id": null, "name": "Rudoni", "team": "COV", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.0, "xpts_next_gw": 2.706, "xpts_horizon": 11.992, "form": 4.0, "xgi_per_90": "0.47", "minutes": "1215", "availability": 0.75, "fixtures": "GW18 vBRE (FDR3); GW19 @LIV (FDR4); GW20 @IPS (FDR2); GW21 vEVE (FDR3)", "key": "Rudoni"}, {"id": null, "name": "Alysson", "team": "AVL", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 5.1, "xpts_next_gw": 2.53, "xpts_horizon": 11.955, "form": 7.0, "xgi_per_90": "0.38", "minutes": "663", "availability": 0.75, "fixtures": "GW18 vLIV (FDR4); GW19 @BOU (FDR3); GW20 @EVE (FDR3); GW21 vMUN (FDR2)", "key": "Alysson"}, {"id": null, "name": "Doku", "team": "MCI", "position": "MID", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 7.4, "xpts_next_gw": 2.942, "xpts_horizon": 11.951, "form": 4.2, "xgi_per_90": "0.4", "minutes": "916", "availability": 1.0, "fixtures": "GW18 @EVE (FDR3); GW19 vTOT (FDR3); GW20 @LEE (FDR4); GW21 vNFO (FDR2)", "key": "Doku"}, {"id": null, "name": "Thiago", "team": "BRE", "position": "FWD", "role": null, "bench_order": null, "is_captain": null, "is_vice_captain": null, "cost": 7.9, "xpts_next_gw": 3.156, "xpts_horizon": 11.912, "form": 3.0, "xgi_per_90": "0.63", "minutes": "1174", "availability": 1.0, "fixtures": "GW18 @COV (FDR2); GW19 vCRY (FDR2); GW20 @ARS (FDR5); GW21 vBHA (FDR4)", "key": "Thiago"}], "scenarios": [{"label": "Budget \u00a395.0m", "method": "ILP (PuLP/CBC)", "status": "Optimal", "budget": 95.0, "cost": 94.7, "formation": "4-3-3", "captain": "Haaland", "vice_captain": "Barnes", "objective_xpts": 268.23, "xi_xpts_horizon": 229.89, "captain_xpts_horizon": 28.64, "bench_xpts_horizon": 64.72, "xi_plus_captain_xpts": 258.52, "xi_plus_captain_xpts_next_gw": 64.63}, {"label": "Base \u00a3100.0m", "method": "ILP (PuLP/CBC)", "status": "Optimal", "budget": 100.0, "cost": 99.8, "formation": "3-4-3", "captain": "Haaland", "vice_captain": "Barnes", "objective_xpts": 271.38, "xi_xpts_horizon": 232.86, "captain_xpts_horizon": 28.64, "bench_xpts_horizon": 65.9, "xi_plus_captain_xpts": 261.49, "xi_plus_captain_xpts_next_gw": 65.63}, {"label": "Budget \u00a3105.0m", "method": "ILP (PuLP/CBC)", "status": "Optimal", "budget": 105.0, "cost": 105.0, "formation": "4-3-3", "captain": "Haaland", "vice_captain": "Barnes", "objective_xpts": 272.43, "xi_xpts_horizon": 233.55, "captain_xpts_horizon": 28.64, "bench_xpts_horizon": 68.29, "xi_plus_captain_xpts": 262.18, "xi_plus_captain_xpts_next_gw": 65.8}, {"label": "No premium (\u00a312.0m+ excluded)", "method": "ILP (PuLP/CBC)", "status": "Optimal", "budget": 100.0, "cost": 96.1, "formation": "5-3-2", "captain": "Barnes", "vice_captain": "De Cuyper", "objective_xpts": 257.27, "xi_xpts_horizon": 222.46, "captain_xpts_horizon": 24.72, "bench_xpts_horizon": 67.33, "xi_plus_captain_xpts": 247.17, "xi_plus_captain_xpts_next_gw": 62.76}, {"label": "No Haaland", "method": "ILP (PuLP/CBC)", "status": "Optimal", "budget": 100.0, "cost": 96.1, "formation": "5-3-2", "captain": "Barnes", "vice_captain": "De Cuyper", "objective_xpts": 257.27, "xi_xpts_horizon": 222.46, "captain_xpts_horizon": 24.72, "bench_xpts_horizon": 67.33, "xi_plus_captain_xpts": 247.17, "xi_plus_captain_xpts_next_gw": 62.76}], "planner": {"constraints": {"locked": [], "banned": [], "captain": null, "formation": null}, "captain_ranking": [{"id": null, "name": "Haaland", "team": "MCI", "position": "FWD", "score": 7.499, "reasons": ["7.05 xpts next gw", "form 9.0", "fixtures: GW18 @EVE (FDR3)"], "role_suggestion": "captain"}, {"id": null, "name": "Barnes", "team": "NEW", "position": "MID", "score": 6.955, "reasons": ["6.54 xpts next gw", "form 8.2", "fixtures: GW18 vNFO (FDR2)"], "role_suggestion": "vice_captain"}, {"id": null, "name": "De Cuyper", "team": "BHA", "position": "DEF", "score": 6.073, "reasons": ["5.75 xpts next gw", "form 6.5", "fixtures: GW18 @TOT (FDR3)"], "role_suggestion": "alternative"}, {"id": null, "name": "B.Fernandes", "team": "MUN", "position": "MID", "score": 5.839, "reasons": ["5.51 xpts next gw", "form 6.5", "fixtures: GW18 vSUN (FDR2)"], "role_suggestion": "alternative"}, {"id": null, "name": "Verbruggen", "team": "BHA", "position": "GK", "score": 5.792, "reasons": ["5.48 xpts next gw", "form 6.3", "fixtures: GW18 @TOT (FDR3)"], "role_suggestion": "alternative"}], "chip_advice": [{"chip": "wildcard", "verdict": "hold", "score": 0, "reasons": ["0 XI player(s) unavailable/blanking, 0 doubtful", "1 free transfer(s), \u00a30.2m bank", "free transfers can fix this - save the wildcard"]}, {"chip": "free_hit", "verdict": "hold", "score": 0, "reasons": ["0 XI blank(s), 0 unavailable this week", "squad is fine this week - a free hit would be wasted"]}, {"chip": "bench_boost", "verdict": "play", "score": 81, "reasons": ["bench projects 16.9 xPts next GW (4 players)", "strong bench - bench boost territory (>=16)"]}, {"chip": "triple_captain", "verdict": "consider", "score": 60, "reasons": ["best captain projects 7.0 xPts next GW (Haaland)", "good captain week (>=6.5); a double gameweek would usually be better"]}], "scenario_comparison": {"base": "Base \u00a3100.0m", "best": "Budget \u00a3105.0m", "rows": [{"label": "Budget \u00a395.0m", "cost": 94.7, "formation": "4-3-3", "captain": "Haaland", "objective_xpts": 268.23, "delta_vs_base": -3.15, "cost_delta_vs_base": -5.1, "xpts_per_extra_million": 0.62, "is_base": false}, {"label": "Base \u00a3100.0m", "cost": 99.8, "formation": "3-4-3", "captain": "Haaland", "objective_xpts": 271.38, "delta_vs_base": 0.0, "cost_delta_vs_base": 0.0, "xpts_per_extra_million": null, "is_base": true}, {"label": "Budget \u00a3105.0m", "cost": 105.0, "formation": "4-3-3", "captain": "Haaland", "objective_xpts": 272.43, "delta_vs_base": 1.05, "cost_delta_vs_base": 5.2, "xpts_per_extra_million": 0.2, "is_base": false}, {"label": "No premium (\u00a312.0m+ excluded)", "cost": 96.1, "formation": "5-3-2", "captain": "Barnes", "objective_xpts": 257.27, "delta_vs_base": -14.11, "cost_delta_vs_base": -3.7, "xpts_per_extra_million": 3.81, "is_base": false}, {"label": "No Haaland", "cost": 96.1, "formation": "5-3-2", "captain": "Barnes", "objective_xpts": 257.27, "delta_vs_base": -14.11, "cost_delta_vs_base": -3.7, "xpts_per_extra_million": 3.81, "is_base": false}]}}, "budget": 100.0, "formation": "3-4-3"};
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n||0).toFixed(d);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const locks=new Set(),bans=new Set();
+const byKey=new Map([...D.pool,...D.squad].map(p=>[p.key,p]));
+const QUOTA={GK:2,DEF:5,MID:5,FWD:3};
+function toggleBtn(p,kind){
+  const set=kind==="lock"?locks:bans,on=set.has(p.key);
+  return `<button type="button" class="toggle ${kind}" data-${kind}="${esc(p.key)}"
+   aria-pressed="${on}" aria-label="${on?"Remove":""} ${kind} ${esc(p.name)}">${kind==="lock"?"🔒 Lock":"🚫 Ban"}</button>`;
 }
-/* sortable headers */
-function num(s){var m=String(s).replace(/[£,%+]/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null;}
-function makeSortable(root){
-  (root||document).querySelectorAll("table").forEach(function(t){
-    if(t.getAttribute("data-sortable"))return;t.setAttribute("data-sortable","1");
-    var head=t.querySelector("thead tr")||t.querySelector("tr");if(!head)return;
-    Array.prototype.forEach.call(head.children,function(th,i){
-      if(th.tagName!=="TH"||th.querySelector(".sort-btn"))return;
-      var b=document.createElement("button");b.type="button";b.className="sort-btn";
-      b.textContent=th.textContent.trim();b.title="Sort by "+b.textContent;
-      th.textContent="";th.appendChild(b);
-      b.addEventListener("click",function(){
-        var tbody=t.querySelector("tbody")||t;
-        var rows=Array.prototype.filter.call(tbody.querySelectorAll("tr"),function(r){return r!==head;});
-        var dir=th.getAttribute("aria-sort")==="ascending"?-1:1;
-        Array.prototype.forEach.call(head.children,function(o){o.removeAttribute("aria-sort");});
-        th.setAttribute("aria-sort",dir===1?"ascending":"descending");
-        rows.sort(function(a,c){
-          var x=a.children[i]?a.children[i].textContent.trim():"";
-          var y=c.children[i]?c.children[i].textContent.trim():"";
-          var nx=num(x),ny=num(y);
-          if(nx!==null&&ny!==null&&nx!==ny)return (nx-ny)*dir;
-          return x.localeCompare(y)*dir;
-        });
-        rows.forEach(function(r){tbody.appendChild(r);});
-      });
-    });
-  });
+function playerRows(list,showRole){
+  return `<table><thead><tr><th scope="col">Player</th><th scope="col">Team</th><th scope="col">Pos</th>
+   ${showRole?'<th scope="col">Role</th>':""}<th scope="col" class="num">Cost</th>
+   <th scope="col" class="num">xPts next</th><th scope="col" class="num">xPts horizon</th>
+   <th scope="col" class="num">Form</th><th scope="col">Plan</th></tr></thead><tbody>
+   ${list.map(p=>`<tr class="${p.role==="BENCH"?"bench":""}">
+    <td>${esc(p.name)}${p.is_captain?' <span class="cap">(C)</span>':p.is_vice_captain?' <span class="cap">(VC)</span>':""}
+     ${locks.has(p.key)?' <span class="badge good">locked</span>':""}${bans.has(p.key)?' <span class="badge bad">banned</span>':""}</td>
+    <td>${esc(p.team)}</td><td>${esc(p.position)}</td>
+    ${showRole?`<td>${esc(p.role)}${p.bench_order?" "+esc(p.bench_order):""}</td>`:""}
+    <td class="num">£${fmt(p.cost,1)}m</td><td class="num">${fmt(p.xpts_next_gw)}</td>
+    <td class="num">${fmt(p.xpts_horizon)}</td><td class="num">${fmt(p.form,1)}</td>
+    <td>${toggleBtn(p,"lock")}${toggleBtn(p,"ban")}</td></tr>`).join("")}</tbody></table>`;
 }
-/* search: filters table rows + archetype cards */
-var search=document.getElementById("dash-search"),count=document.getElementById("dash-count");
-function applySearch(){
-  if(!search)return;var q=search.value.trim().toLowerCase();var shown=0,total=0;
-  document.querySelectorAll("tbody tr").forEach(function(r){
-    total++;var hit=!q||r.textContent.toLowerCase().indexOf(q)>-1;
-    r.classList.toggle("row-hidden",!hit);if(hit)shown++;
-  });
-  document.querySelectorAll(".grid .card").forEach(function(c){
-    if(c.querySelector("table")||c.querySelector("svg"))return;
-    c.classList.toggle("card-hidden",!!q&&c.textContent.toLowerCase().indexOf(q)===-1);
-  });
-  if(count){var msg=q?("Showing "+shown+" of "+total+" table rows"):"";if(count.textContent!==msg)count.textContent=msg;}
+function bindToggles(root){
+  root.querySelectorAll("[data-lock]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.lock;locks.has(k)?locks.delete(k):(locks.add(k),bans.delete(k));renderPlan();});
+  root.querySelectorAll("[data-ban]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.ban;bans.has(k)?bans.delete(k):(bans.add(k),locks.delete(k));renderPlan();});
 }
-if(search)search.addEventListener("input",applySearch);
-/* aria-pressed sync for existing filter/tab buttons */
-function syncPressed(sel,onClass){
-  document.querySelectorAll(sel).forEach(function(b){
-    b.setAttribute("aria-pressed",b.classList.contains(onClass)?"true":"false");
-    b.addEventListener("click",function(){
-      setTimeout(function(){document.querySelectorAll(sel).forEach(function(o){
-        o.setAttribute("aria-pressed",o.classList.contains(onClass)?"true":"false");});},0);
-    });
-  });
-}
-syncPressed("#filters button","on");syncPressed(".fbtn","active");
-/* density toggle */
-document.querySelectorAll("[data-density-btn]").forEach(function(b){
-  b.addEventListener("click",function(){
-    document.body.setAttribute("data-density",b.getAttribute("data-density-btn"));
-    document.querySelectorAll("[data-density-btn]").forEach(function(o){
-      o.setAttribute("aria-pressed",o===b?"true":"false");});
-  });
-});
-/* per-project slider */
-var slider=document.getElementById("dash-slider"),out=document.getElementById("dash-slider-out");
-function applySlider(){
-  if(!slider)return;var v=parseFloat(slider.value);
-  if(out){var ov=slider.getAttribute("data-unit")==="%"?v+"%":String(v);if(out.textContent!==ov)out.textContent=ov;}
-  if(project==="value"){
-    document.querySelectorAll("#t-value tbody tr, #t-value tr").forEach(function(r){
-      var cells=r.children;if(cells.length<4)return;
-      var n=num(cells[cells.length-1].textContent);
-      r.classList.toggle("row-hit",n!==null&&n>=v);
-    });
-  }else if(project==="predictor"){
-    document.querySelectorAll("#preds tr").forEach(function(r,i){
-      if(i===0||r.children.length<7)return;
-      var conf=Math.max(num(r.children[4].textContent)||0,num(r.children[5].textContent)||0,num(r.children[6].textContent)||0);
-      r.classList.toggle("row-hidden",conf*100<v);
-    });
-  }else if(project==="xg"){
-    document.querySelectorAll("#pitch circle").forEach(function(c){
-      var t=c.querySelector("title");
-      if(t&&/GOAL/.test(t.textContent))return;
-      c.style.opacity=String(v/100);
-    });
-  }else if(project==="similarity"){
-    document.querySelectorAll("svg.scatter circle").forEach(function(c){
-      if(!c.getAttribute("data-r"))c.setAttribute("data-r",c.getAttribute("r")||"4.2");
-      c.setAttribute("r",String(parseFloat(c.getAttribute("data-r"))*v/100));
-    });
-  }else if(project==="optimiser"){
-    document.querySelectorAll(".player").forEach(function(p){
-      var m=p.textContent.match(/([\d.]+)\s*xPts/);
-      p.classList.toggle("player-hit",!!m&&parseFloat(m[1])>=v);
-    });
+/* Validation mirror of planner.validate_user_squad (planner-level checks). */
+function validatePlan(){
+  const errors=[],budget=Number($("budget").value),capKey=$("captain").value,
+        formation=$("formation").value;
+  if(!Number.isFinite(budget)||budget<=0)errors.push("Budget must be a positive number.");
+  const locked=[...locks].map(k=>byKey.get(k)).filter(Boolean);
+  for(const pos of Object.keys(QUOTA)){
+    const n=locked.filter(p=>p.position===pos).length;
+    if(n>QUOTA[pos])errors.push(`${n} locked ${pos} exceeds squad quota ${QUOTA[pos]}.`);
   }
-}
-if(slider){slider.addEventListener("input",applySlider);}
-/* similarity legend: click to isolate an archetype on the PCA map */
-document.querySelectorAll(".legend-item .dot").forEach(function(dot){
-  var item=dot.parentElement;if(!item||project!=="similarity")return;
-  var colour=(dot.getAttribute("style")||"").match(/#[0-9a-fA-F]{6}/);
-  if(!colour)return;colour=colour[0].toLowerCase();
-  item.setAttribute("role","button");item.setAttribute("tabindex","0");
-  item.setAttribute("aria-pressed","true");item.title="Toggle this archetype on the map";
-  function toggle(){
-    var on=item.getAttribute("aria-pressed")!=="true";
-    item.setAttribute("aria-pressed",on?"true":"false");
-    document.querySelectorAll("svg.scatter circle").forEach(function(c){
-      if((c.getAttribute("fill")||"").toLowerCase()===colour)
-        c.style.opacity=on?"":"0.07";
-    });
+  const clubs={};locked.forEach(p=>clubs[p.team]=(clubs[p.team]||0)+1);
+  for(const [team,n] of Object.entries(clubs))
+    if(n>3)errors.push(`${n} locked players from ${team} > 3 per club.`);
+  const lockCost=locked.reduce((s,p)=>s+p.cost,0);
+  if(Number.isFinite(budget)&&lockCost>budget+1e-9)
+    errors.push(`Locked players alone cost £${fmt(lockCost,1)}m, over the £${fmt(budget,1)}m budget.`);
+  if(capKey&&bans.has(capKey))errors.push("Your forced captain is banned — unban or pick another captain.");
+  if(formation){
+    const [d,m,f]=formation.split("-").map(Number);
+    if(d+m+f!==10)errors.push(`Formation ${formation} does not total 11 with 1 GK.`);
   }
-  item.addEventListener("click",toggle);
-  item.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
-});
-/* custom tooltip for chart points (uses existing <title> text) */
-var tip=document.createElement("div");tip.id="dash-tip";tip.setAttribute("role","status");
-document.body.appendChild(tip);
-document.addEventListener("mouseover",function(e){
-  var c=e.target.closest?e.target.closest("svg circle"):null;
-  var t=c?c.querySelector("title"):null;
-  if(t){tip.textContent=t.textContent;tip.classList.add("show");}
-  else tip.classList.remove("show");
-});
-document.addEventListener("mousemove",function(e){
-  if(!tip.classList.contains("show"))return;
-  var x=Math.min(e.clientX+14,window.innerWidth-330),y=e.clientY+16;
-  tip.style.left=Math.max(8,x)+"px";tip.style.top=y+"px";
-});
-/* reveal on scroll */
-var targets=document.querySelectorAll(".card,.kpi,.stat,.cards .card,main>h2,.wrap>h2,.pitch");
-if(reduced||!("IntersectionObserver" in window)){
-  targets.forEach(function(el){el.classList.add("in");});
-}else{
-  targets.forEach(function(el){el.classList.add("reveal");});
-  var io=new IntersectionObserver(function(es){
-    es.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}});
-  },{threshold:0.06});
-  targets.forEach(function(el){io.observe(el);});
+  return errors;
 }
-/* keep enhancements applied when original scripts re-render tables */
-var busy=false;
-function refresh(){if(busy)return;busy=true;
-  wrapTables();makeSortable();applySearch();
-  applySlider();
-  busy=false;}
-refresh();applySlider();
-var mo=new MutationObserver(function(){mo.disconnect();refresh();mo.observe(document.body,{childList:true,subtree:true});});
-mo.observe(document.body,{childList:true,subtree:true});
-})();
-</script>
-</body></html>
+function shellQuote(name){return '"'+String(name).replace(/"/g,'\\"')+'"';}
+function renderPlan(){
+  $("squad-table").innerHTML=playerRows(D.squad,true);bindToggles($("squad-table"));
+  const q=$("pool-q").value.trim().toLowerCase();
+  const pool=D.pool.filter(p=>!q||`${p.name} ${p.team} ${p.position}`.toLowerCase().includes(q)).slice(0,30);
+  $("pool-table").innerHTML=pool.length?playerRows(pool,false)
+    :`<p class="empty">No pool players match “${esc(q)}”. Clear the search to see the top 80.</p>`;
+  bindToggles($("pool-table"));
+  const names=set=>[...set].map(k=>byKey.get(k)?.name).filter(Boolean);
+  const lockNames=names(locks),banNames=names(bans),cap=byKey.get($("captain").value);
+  $("plan-summary").textContent=
+    `${lockNames.length} locked${lockNames.length?": "+lockNames.join(", "):""} · `+
+    `${banNames.length} banned${banNames.length?": "+banNames.join(", "):""}`+
+    (cap?` · captain: ${cap.name}`:"")+
+    ($("formation").value?` · formation ${$("formation").value}`:"");
+  const errors=validatePlan();
+  $("plan-errors").innerHTML=errors.length
+    ?`<p class="viol" role="alert">⚠ ${errors.map(esc).join("<br>⚠ ")}</p>`
+    :`<p class="ok">✓ Plan is legal so far (quotas, club cap, budget, captain/formation).</p>`;
+  let cmd="python -m src.main";
+  const budget=Number($("budget").value);
+  if(Number.isFinite(budget)&&Math.abs(budget-D.budget)>1e-9)cmd+=` --budget ${fmt(budget,1)}`;
+  lockNames.forEach(n=>cmd+=` --lock ${shellQuote(n)}`);
+  banNames.forEach(n=>cmd+=` --ban ${shellQuote(n)}`);
+  if(cap)cmd+=` --captain ${shellQuote(cap.name)}`;
+  if($("formation").value)cmd+=` --formation ${$("formation").value}`;
+  $("cmd").textContent=cmd;$("copy-cmd").disabled=errors.length>0;
+}
+/* Chip advice mirror of planner.chip_planner. */
+function chipAdvice(){
+  const xi=D.squad.filter(p=>p.role==="XI"),bench=D.squad.filter(p=>p.role==="BENCH");
+  const unavail=xi.filter(p=>(p.availability??1)<=0.25),
+        doubtful=xi.filter(p=>(p.availability??1)>0.25&&(p.availability??1)<1),
+        blanking=xi.filter(p=>String(p.fixtures||"").split(";")[0].toUpperCase().includes("BLANK"));
+  const problems=unavail.length+blanking.length,
+        benchX=bench.reduce((s,p)=>s+(p.xpts_next_gw||0),0),
+        capX=Math.max(...xi.map(p=>p.xpts_next_gw||0),0),
+        ft=Math.max(0,Number($("ft").value)||0),bank=Number($("bank").value)||0,
+        avail=new Set([...document.querySelectorAll(".chip-avail:checked")].map(c=>c.value));
+  const out=[];
+  const add=(chip,label,score,reasons)=>{
+    if(!avail.has(chip)){out.push({label,verdict:"unavailable",score:0,reasons:["chip already used / not available"]});return;}
+    score=Math.max(0,Math.min(100,Math.round(score)));
+    out.push({label,score,verdict:score>=65?"play":score>=40?"consider":"hold",reasons});
+  };
+  let wc=problems*18+doubtful.length*6-Math.max(ft-1,0)*10;
+  const wcR=[`${problems} XI player(s) unavailable/blanking, ${doubtful.length} doubtful`,
+             `${ft} free transfer(s), £${fmt(bank,1)}m bank`];
+  if(problems<=ft){wcR.push("free transfers can fix this — save the wildcard");wc=Math.min(wc,30);}
+  add("wildcard","Wildcard",wc,wcR);
+  add("free_hit","Free Hit",blanking.length*22+unavail.length*14,
+    [`${blanking.length} XI blank(s), ${unavail.length} unavailable this week`,
+     problems<=1?"squad is fine this week — a free hit would be wasted"
+                :"one bad week in an otherwise healthy squad suits a free hit"]);
+  add("bench_boost","Bench Boost",benchX*6.25-25,
+    [`bench projects ${fmt(benchX,1)} xPts next GW (${bench.length} players)`,
+     benchX>=16?"strong bench — bench boost territory (>=16)"
+       :benchX>=12?"playable bench (>=12) if no better week is coming"
+       :"weak bench — hold until it projects >=12, ideally 16+"]);
+  add("triple_captain","Triple Captain",(capX-3.5)*17,
+    [`best captain projects ${fmt(capX,1)} xPts next GW`,
+     capX>=8?"elite captain ceiling (>=8) — triple captain territory"
+       :capX>=6.5?"good captain week (>=6.5); a double gameweek would usually be better"
+       :"ordinary captain week — hold for >=6.5, ideally 8+ or a double gameweek"]);
+  return out;
+}
+function renderChips(){
+  $("chip-advice").innerHTML=chipAdvice().map(a=>`<article class="advice ${a.verdict}">
+   <b>${esc(a.label)} — ${esc(a.verdict)}${a.verdict!=="unavailable"?` (score ${a.score}/100)`:""}
+   <span class="badge ${a.verdict==="play"?"good":a.verdict==="consider"?"warn":"bad"}">${esc(a.verdict)}</span></b>
+   <p>${a.reasons.map(esc).join(" · ")}</p></article>`).join("");
+  const ranking=(D.planner&&D.planner.captain_ranking)||[];
+  $("captain-list").innerHTML=ranking.length?ranking.map((r,i)=>`<article class="advice ${i===0?"play":i===1?"consider":""}">
+   <b>#${i+1} ${esc(r.name)} (${esc(r.team)}, ${esc(r.position)}) — ${esc(r.role_suggestion.replace("_"," "))}</b>
+   <p>${r.reasons.map(esc).join(" · ")}</p></article>`).join("")
+   :`<p class="empty">No captain ranking in this run.</p>`;
+}
+function renderScenarios(){
+  const a=D.scenarios[Number($("scen-a").value)],b=D.scenarios[Number($("scen-b").value)];
+  if(!a||!b){$("scen-diff").innerHTML=`<p class="empty">No scenarios to compare in this run.</p>`;return;}
+  const d=a.objective_xpts-b.objective_xpts,dc=a.cost-b.cost;
+  $("scen-diff").innerHTML=`<div class="tbl"><table><thead><tr><th scope="col"></th>
+   <th scope="col">${esc(a.label)}</th><th scope="col">${esc(b.label)}</th><th scope="col">Difference</th></tr></thead>
+   <tbody>
+   <tr><td>Objective xPts</td><td>${fmt(a.objective_xpts)}</td><td>${fmt(b.objective_xpts)}</td>
+    <td><strong>${d>=0?"+":"−"}${fmt(Math.abs(d))}</strong> for ${esc(a.label)}</td></tr>
+   <tr><td>Cost</td><td>£${fmt(a.cost,1)}m</td><td>£${fmt(b.cost,1)}m</td>
+    <td>${dc>=0?"+":"−"}£${fmt(Math.abs(dc),1)}m${Math.abs(dc)>1e-9?` (${fmt(d/dc)} xPts per extra £m)`:""}</td></tr>
+   <tr><td>Formation / captain</td><td>${esc(a.formation)} / ${esc(a.captain)}</td>
+    <td>${esc(b.formation)} / ${esc(b.captain)}</td><td>—</td></tr>
+   </tbody></table></div>`;
+}
+function init(){
+  if(!D.squad||!D.squad.length)throw new Error("No squad in the embedded data. Re-run python -m src.main.");
+  $("captain").innerHTML='<option value="">Solver choice</option>'+
+    [...D.pool].sort((a,b)=>String(a.name).localeCompare(String(b.name)))
+    .map(p=>`<option value="${esc(p.key)}">${esc(p.name)} (${esc(p.position)}, ${esc(p.team)})</option>`).join("");
+  const opts=D.scenarios.map((s,i)=>`<option value="${i}">${esc(s.label)}</option>`).join("");
+  $("scen-a").innerHTML=opts;$("scen-b").innerHTML=opts;
+  const baseIdx=Math.max(0,D.scenarios.findIndex(s=>String(s.label).startsWith("Base")));
+  $("scen-a").value=String(baseIdx);
+  $("scen-b").value=String(D.scenarios.length>1?(baseIdx===0?1:0):0);
+  ["budget","formation","captain","pool-q"].forEach(id=>$(id).addEventListener("input",renderPlan));
+  $("clear-plan").onclick=()=>{locks.clear();bans.clear();$("captain").value="";
+    $("formation").value="";$("pool-q").value="";renderPlan();};
+  $("copy-cmd").onclick=async()=>{
+    try{await navigator.clipboard.writeText($("cmd").textContent);
+      $("copy-note").textContent="Copied ✓";}
+    catch(e){$("copy-note").textContent="Copy failed — select the command text manually.";}
+  };
+  ["ft","bank"].forEach(id=>$(id).addEventListener("input",renderChips));
+  document.querySelectorAll(".chip-avail").forEach(c=>c.addEventListener("change",renderChips));
+  ["scen-a","scen-b"].forEach(id=>$(id).addEventListener("change",renderScenarios));
+  renderPlan();renderChips();renderScenarios();
+}
+try{init();}catch(err){const e=$("app-error");e.hidden=false;
+  e.textContent="⚠ "+err.message+" The CSV/JSON outputs still contain the full data.";}
+</script></body></html>

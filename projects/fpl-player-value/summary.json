@@ -1574,5 +1574,445 @@
       "best_clean_sheets": 7
     }
   ],
-  "median_price_eligible": 5.2
+  "median_price_eligible": 5.2,
+  "insights": {
+    "alerts": [
+      {
+        "player_id": 411,
+        "name": "Haaland",
+        "team": "Man City",
+        "position": "FWD",
+        "price_m": 15.9,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 86.0,
+        "headline": "Haaland is in form (9.0)",
+        "reason": "Form 9.0 at \u00a315.9m (0.57 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 453,
+        "name": "Barnes",
+        "team": "Newcastle",
+        "position": "MID",
+        "price_m": 6.6,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 82.8,
+        "headline": "Barnes is in form (8.2)",
+        "reason": "Form 8.2 at \u00a36.6m (1.24 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 123,
+        "name": "Hinshelwood",
+        "team": "Brighton",
+        "position": "MID",
+        "price_m": 5.8,
+        "kind": "differential",
+        "severity": "medium",
+        "score": 81.08,
+        "headline": "Differential: Hinshelwood (0.6% owned)",
+        "reason": "0.90 xGI/90 at only 0.6% ownership - returns the crowd mostly misses.",
+        "action": "Rank-climbing pick if minutes look secure"
+      },
+      {
+        "player_id": 52,
+        "name": "Alysson",
+        "team": "Aston Villa",
+        "position": "MID",
+        "price_m": 5.1,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 78.0,
+        "headline": "Alysson is in form (7.0)",
+        "reason": "Form 7.0 at \u00a35.1m (1.37 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 53,
+        "name": "Manzambi",
+        "team": "Aston Villa",
+        "position": "MID",
+        "price_m": 6.3,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 78.0,
+        "headline": "Manzambi is in form (7.0)",
+        "reason": "Form 7.0 at \u00a36.3m (1.11 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 95,
+        "name": "O.Dango",
+        "team": "Brentford",
+        "position": "MID",
+        "price_m": 6.4,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 76.8,
+        "headline": "O.Dango is in form (6.7)",
+        "reason": "Form 6.7 at \u00a36.4m (1.05 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 398,
+        "name": "Foden",
+        "team": "Man City",
+        "position": "MID",
+        "price_m": 6.7,
+        "kind": "differential",
+        "severity": "medium",
+        "score": 76.64,
+        "headline": "Differential: Foden (1.4% owned)",
+        "reason": "0.79 xGI/90 at only 1.4% ownership - returns the crowd mostly misses.",
+        "action": "Rank-climbing pick if minutes look secure"
+      },
+      {
+        "player_id": 426,
+        "name": "B.Fernandes",
+        "team": "Man Utd",
+        "position": "MID",
+        "price_m": 11.7,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 76.0,
+        "headline": "B.Fernandes is in form (6.5)",
+        "reason": "Form 6.5 at \u00a311.7m (0.56 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 115,
+        "name": "De Cuyper",
+        "team": "Brighton",
+        "position": "DEF",
+        "price_m": 5.8,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 76.0,
+        "headline": "De Cuyper is in form (6.5)",
+        "reason": "Form 6.5 at \u00a35.8m (1.12 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 515,
+        "name": "Maddison",
+        "team": "Spurs",
+        "position": "MID",
+        "price_m": 6.3,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 76.0,
+        "headline": "Maddison is in form (6.5)",
+        "reason": "Form 6.5 at \u00a36.3m (1.03 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 109,
+        "name": "Verbruggen",
+        "team": "Brighton",
+        "position": "GKP",
+        "price_m": 5.0,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 75.2,
+        "headline": "Verbruggen is in form (6.3)",
+        "reason": "Form 6.3 at \u00a35.0m (1.26 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 346,
+        "name": "Calvert-Lewin",
+        "team": "Leeds",
+        "position": "FWD",
+        "price_m": 6.5,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 74.8,
+        "headline": "Calvert-Lewin is in form (6.2)",
+        "reason": "Form 6.2 at \u00a36.5m (0.95 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 127,
+        "name": "Gomez",
+        "team": "Brighton",
+        "position": "MID",
+        "price_m": 5.1,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 74.8,
+        "headline": "Gomez is in form (6.2)",
+        "reason": "Form 6.2 at \u00a35.1m (1.22 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 166,
+        "name": "N.Jackson",
+        "team": "Aston Villa",
+        "position": "FWD",
+        "price_m": 7.0,
+        "kind": "form_surge",
+        "severity": "medium",
+        "score": 74.0,
+        "headline": "N.Jackson is in form (6.0)",
+        "reason": "Form 6.0 at \u00a37.0m (0.86 form/\u00a3m).",
+        "action": "Strong transfer-in candidate while the run lasts"
+      },
+      {
+        "player_id": 369,
+        "name": "Ngumoha",
+        "team": "Liverpool",
+        "position": "MID",
+        "price_m": 5.7,
+        "kind": "differential",
+        "severity": "medium",
+        "score": 73.4,
+        "headline": "Differential: Ngumoha (0.7% owned)",
+        "reason": "0.71 xGI/90 at only 0.7% ownership - returns the crowd mostly misses.",
+        "action": "Rank-climbing pick if minutes look secure"
+      },
+      {
+        "player_id": 123,
+        "name": "Hinshelwood",
+        "team": "Brighton",
+        "position": "MID",
+        "price_m": 5.8,
+        "kind": "underlying",
+        "severity": "low",
+        "score": 71.08,
+        "headline": "Hinshelwood has elite underlying numbers",
+        "reason": "0.90 xGI/90 over 505 minutes - chance involvement supports sustainable returns.",
+        "action": "Hold / buy: process is stronger than a hot streak"
+      },
+      {
+        "player_id": 411,
+        "name": "Haaland",
+        "team": "Man City",
+        "position": "FWD",
+        "price_m": 15.9,
+        "kind": "underlying",
+        "severity": "low",
+        "score": 69.84,
+        "headline": "Haaland has elite underlying numbers",
+        "reason": "0.87 xGI/90 over 1519 minutes - chance involvement supports sustainable returns.",
+        "action": "Hold / buy: process is stronger than a hot streak"
+      },
+      {
+        "player_id": 483,
+        "name": "Ndoye",
+        "team": "Nott'm Forest",
+        "position": "MID",
+        "price_m": 5.4,
+        "kind": "differential",
+        "severity": "medium",
+        "score": 68.08,
+        "headline": "Differential: Ndoye (0.5% owned)",
+        "reason": "0.58 xGI/90 at only 0.5% ownership - returns the crowd mostly misses.",
+        "action": "Rank-climbing pick if minutes look secure"
+      },
+      {
+        "player_id": 553,
+        "name": "Isidor",
+        "team": "Sunderland",
+        "position": "FWD",
+        "price_m": 5.3,
+        "kind": "differential",
+        "severity": "medium",
+        "score": 66.96,
+        "headline": "Differential: Isidor (0.7% owned)",
+        "reason": "0.55 xGI/90 at only 0.7% ownership - returns the crowd mostly misses.",
+        "action": "Rank-climbing pick if minutes look secure"
+      },
+      {
+        "player_id": 398,
+        "name": "Foden",
+        "team": "Man City",
+        "position": "MID",
+        "price_m": 6.7,
+        "kind": "underlying",
+        "severity": "low",
+        "score": 66.64,
+        "headline": "Foden has elite underlying numbers",
+        "reason": "0.79 xGI/90 over 494 minutes - chance involvement supports sustainable returns.",
+        "action": "Hold / buy: process is stronger than a hot streak"
+      }
+    ],
+    "transfer_targets": [
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 539,
+          "name": "O'Nien",
+          "team": "Sunderland",
+          "position": "DEF",
+          "price_m": 3.9,
+          "form": 5.5,
+          "ownership_pct": 3.1,
+          "buy_score": 81.52
+        },
+        "out": null,
+        "price_delta_m": 3.9,
+        "score_gain": 81.52,
+        "reasons": [
+          "buy score 81.5",
+          "form 5.5 (1.41/\u00a3m)",
+          "15.1 pts/\u00a3m",
+          "differential at 3.1% ownership"
+        ]
+      },
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 109,
+          "name": "Verbruggen",
+          "team": "Brighton",
+          "position": "GKP",
+          "price_m": 5.0,
+          "form": 6.3,
+          "ownership_pct": 29.2,
+          "buy_score": 81.35
+        },
+        "out": null,
+        "price_delta_m": 5.0,
+        "score_gain": 81.35,
+        "reasons": [
+          "buy score 81.3",
+          "form 6.3 (1.26/\u00a3m)",
+          "19.4 pts/\u00a3m"
+        ]
+      },
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 534,
+          "name": "Hume",
+          "team": "Sunderland",
+          "position": "DEF",
+          "price_m": 4.2,
+          "form": 5.8,
+          "ownership_pct": 3.2,
+          "buy_score": 80.69
+        },
+        "out": null,
+        "price_delta_m": 4.2,
+        "score_gain": 80.69,
+        "reasons": [
+          "buy score 80.7",
+          "form 5.8 (1.38/\u00a3m)",
+          "15.9 pts/\u00a3m",
+          "differential at 3.2% ownership"
+        ]
+      },
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 115,
+          "name": "De Cuyper",
+          "team": "Brighton",
+          "position": "DEF",
+          "price_m": 5.8,
+          "form": 6.5,
+          "ownership_pct": 55.9,
+          "buy_score": 79.57
+        },
+        "out": null,
+        "price_delta_m": 5.8,
+        "score_gain": 79.57,
+        "reasons": [
+          "buy score 79.6",
+          "form 6.5 (1.12/\u00a3m)",
+          "19.8 pts/\u00a3m"
+        ]
+      },
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 113,
+          "name": "F.Kad\u0131o\u011flu",
+          "team": "Brighton",
+          "position": "DEF",
+          "price_m": 4.3,
+          "form": 5.3,
+          "ownership_pct": 1.4,
+          "buy_score": 77.35
+        },
+        "out": null,
+        "price_delta_m": 4.3,
+        "score_gain": 77.35,
+        "reasons": [
+          "buy score 77.3",
+          "form 5.3 (1.23/\u00a3m)",
+          "14.2 pts/\u00a3m",
+          "differential at 1.4% ownership"
+        ]
+      },
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 453,
+          "name": "Barnes",
+          "team": "Newcastle",
+          "position": "MID",
+          "price_m": 6.6,
+          "form": 8.2,
+          "ownership_pct": 25.9,
+          "buy_score": 75.45
+        },
+        "out": null,
+        "price_delta_m": 6.6,
+        "score_gain": 75.45,
+        "reasons": [
+          "buy score 75.5",
+          "form 8.2 (1.24/\u00a3m)",
+          "15.2 pts/\u00a3m",
+          "0.47 xGI/90"
+        ]
+      },
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 127,
+          "name": "Gomez",
+          "team": "Brighton",
+          "position": "MID",
+          "price_m": 5.1,
+          "form": 6.2,
+          "ownership_pct": 6.8,
+          "buy_score": 74.52
+        },
+        "out": null,
+        "price_delta_m": 5.1,
+        "score_gain": 74.52,
+        "reasons": [
+          "buy score 74.5",
+          "form 6.2 (1.22/\u00a3m)",
+          "17.8 pts/\u00a3m",
+          "0.38 xGI/90",
+          "differential at 6.8% ownership"
+        ]
+      },
+      {
+        "action": "buy",
+        "in": {
+          "player_id": 504,
+          "name": "Vuskovic",
+          "team": "Brighton",
+          "position": "DEF",
+          "price_m": 5.6,
+          "form": 5.5,
+          "ownership_pct": 15.1,
+          "buy_score": 72.87
+        },
+        "out": null,
+        "price_delta_m": 5.6,
+        "score_gain": 72.87,
+        "reasons": [
+          "buy score 72.9",
+          "form 5.5 (0.98/\u00a3m)",
+          "18.4 pts/\u00a3m"
+        ]
+      }
+    ]
+  }
 }

@@ -420,5 +420,180 @@
       "availability": 1.0,
       "fixtures": "GW18 vLEE (FDR3); GW19 @SUN (FDR3); GW20 @NFO (FDR3); GW21 vARS (FDR4)"
     }
-  ]
+  ],
+  "planner": {
+    "constraints": {
+      "locked": [],
+      "banned": [],
+      "captain": null,
+      "formation": null
+    },
+    "captain_ranking": [
+      {
+        "id": null,
+        "name": "Haaland",
+        "team": "MCI",
+        "position": "FWD",
+        "score": 7.499,
+        "reasons": [
+          "7.05 xpts next gw",
+          "form 9.0",
+          "fixtures: GW18 @EVE (FDR3)"
+        ],
+        "role_suggestion": "captain"
+      },
+      {
+        "id": null,
+        "name": "Barnes",
+        "team": "NEW",
+        "position": "MID",
+        "score": 6.955,
+        "reasons": [
+          "6.54 xpts next gw",
+          "form 8.2",
+          "fixtures: GW18 vNFO (FDR2)"
+        ],
+        "role_suggestion": "vice_captain"
+      },
+      {
+        "id": null,
+        "name": "De Cuyper",
+        "team": "BHA",
+        "position": "DEF",
+        "score": 6.073,
+        "reasons": [
+          "5.75 xpts next gw",
+          "form 6.5",
+          "fixtures: GW18 @TOT (FDR3)"
+        ],
+        "role_suggestion": "alternative"
+      },
+      {
+        "id": null,
+        "name": "B.Fernandes",
+        "team": "MUN",
+        "position": "MID",
+        "score": 5.839,
+        "reasons": [
+          "5.51 xpts next gw",
+          "form 6.5",
+          "fixtures: GW18 vSUN (FDR2)"
+        ],
+        "role_suggestion": "alternative"
+      },
+      {
+        "id": null,
+        "name": "Verbruggen",
+        "team": "BHA",
+        "position": "GK",
+        "score": 5.792,
+        "reasons": [
+          "5.48 xpts next gw",
+          "form 6.3",
+          "fixtures: GW18 @TOT (FDR3)"
+        ],
+        "role_suggestion": "alternative"
+      }
+    ],
+    "chip_advice": [
+      {
+        "chip": "wildcard",
+        "verdict": "hold",
+        "score": 0,
+        "reasons": [
+          "0 XI player(s) unavailable/blanking, 0 doubtful",
+          "1 free transfer(s), \u00a30.2m bank",
+          "free transfers can fix this - save the wildcard"
+        ]
+      },
+      {
+        "chip": "free_hit",
+        "verdict": "hold",
+        "score": 0,
+        "reasons": [
+          "0 XI blank(s), 0 unavailable this week",
+          "squad is fine this week - a free hit would be wasted"
+        ]
+      },
+      {
+        "chip": "bench_boost",
+        "verdict": "play",
+        "score": 81,
+        "reasons": [
+          "bench projects 16.9 xPts next GW (4 players)",
+          "strong bench - bench boost territory (>=16)"
+        ]
+      },
+      {
+        "chip": "triple_captain",
+        "verdict": "consider",
+        "score": 60,
+        "reasons": [
+          "best captain projects 7.0 xPts next GW (Haaland)",
+          "good captain week (>=6.5); a double gameweek would usually be better"
+        ]
+      }
+    ],
+    "scenario_comparison": {
+      "base": "Base \u00a3100.0m",
+      "best": "Budget \u00a3105.0m",
+      "rows": [
+        {
+          "label": "Budget \u00a395.0m",
+          "cost": 94.7,
+          "formation": "4-3-3",
+          "captain": "Haaland",
+          "objective_xpts": 268.23,
+          "delta_vs_base": -3.15,
+          "cost_delta_vs_base": -5.1,
+          "xpts_per_extra_million": 0.62,
+          "is_base": false
+        },
+        {
+          "label": "Base \u00a3100.0m",
+          "cost": 99.8,
+          "formation": "3-4-3",
+          "captain": "Haaland",
+          "objective_xpts": 271.38,
+          "delta_vs_base": 0.0,
+          "cost_delta_vs_base": 0.0,
+          "xpts_per_extra_million": null,
+          "is_base": true
+        },
+        {
+          "label": "Budget \u00a3105.0m",
+          "cost": 105.0,
+          "formation": "4-3-3",
+          "captain": "Haaland",
+          "objective_xpts": 272.43,
+          "delta_vs_base": 1.05,
+          "cost_delta_vs_base": 5.2,
+          "xpts_per_extra_million": 0.2,
+          "is_base": false
+        },
+        {
+          "label": "No premium (\u00a312.0m+ excluded)",
+          "cost": 96.1,
+          "formation": "5-3-2",
+          "captain": "Barnes",
+          "objective_xpts": 257.27,
+          "delta_vs_base": -14.11,
+          "cost_delta_vs_base": -3.7,
+          "xpts_per_extra_million": 3.81,
+          "is_base": false
+        },
+        {
+          "label": "No Haaland",
+          "cost": 96.1,
+          "formation": "5-3-2",
+          "captain": "Barnes",
+          "objective_xpts": 257.27,
+          "delta_vs_base": -14.11,
+          "cost_delta_vs_base": -3.7,
+          "xpts_per_extra_million": 3.81,
+          "is_base": false
+        }
+      ]
+    }
+  }
 }

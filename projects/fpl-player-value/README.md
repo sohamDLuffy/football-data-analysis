@@ -90,11 +90,12 @@ most managers are missing?
 
 | File | What it is |
 |---|---|
-| `dashboard.html` | Standalone interactive dashboard (single file, no dependencies): KPIs, position filters, value/form/differential tables, xGI/90 bars, price-vs-points scatter, team summary |
-| `fpl_player_value_analysis.py` | Reproducible Python pipeline (standard library only): fetch → clean → derive metrics → export CSVs/JSON → render dashboard |
+| `dashboard.html` | Standalone interactive dashboard (single file, no dependencies): sticky section nav, KPI cards, proactive alerts feed, transfer planner, searchable/sortable/filterable player explorer with a persistent watchlist, value/form/differential leaderboards, xGI/90 bars, price-vs-points scatter, team summary |
+| `insights.py` | Pure, tested logic behind the proactive features: alerts engine, buy score, transfer suggestions with reasoning, search/filter/sort, watchlist state (mirrored in the dashboard JS) |
+| `fpl_player_value_analysis.py` | Reproducible Python pipeline (standard library only): fetch → clean → derive metrics → insights → export CSVs/JSON → render dashboard |
 | `players_clean.csv` | 689 players × 28 columns: price, points, minutes, goals/assists, xG/xA/xGI, per-90s, value, form, ownership, status/news |
 | `team_summary.csv` | 20 clubs: summed squad xG/xGI, player goals/assists, defensive xGC/90 proxy, best clean sheets |
-| `summary.json` | Headline leaderboards + snapshot metadata used by the dashboard |
+| `summary.json` | Headline leaderboards, top-20 alerts, transfer targets + snapshot metadata used by the dashboard |
 
 ## Design & UX
 
@@ -103,9 +104,36 @@ language: deep-navy surface (`#0B1020`), indigo-slate cards (`#141B33`),
 off-white text (`#EEF1FF`) with muted blue-grey (`#9AA6CC`) secondary labels,
 emerald (`#37E08B`) as the primary accent and gold (`#FFD23F`) reserved for
 standouts. Typography is the native system stack, so it renders instantly
-offline. Interactivity supports the scouting workflow: KPI cards, position
-filters, value/form/differential tables, xGI-per-90 bars and a
-price-versus-points scatter — one file, no dependencies.
+offline.
+
+**Proactive features** (rules in `insights.py`, mirrored in dashboard JS):
+
+- **Alerts engine** — form surges/slumps, elite value, low-ownership
+  differentials, elite underlying xGI and injury/status flags, ranked by a
+  score that weights severity and ownership (an injured 40%-owned regular
+  outranks an injured fringe player). Unavailable players only ever get a
+  status alert, never a buy pitch. Fixture-difficulty alerts (easy/hard run,
+  blank gameweeks) fire **only when fixture data is present** on a player
+  record — the bootstrap snapshot has none, so none are invented.
+- **Transfer planner** — pick a player you own plus your bank and get
+  same-position replacements that improve a transparent **buy score**
+  (form/£m, pts/£m, xGI/90 for attackers / pts/90 for defenders, differential
+  and fixture bonuses; doubtful halved, unavailable excluded), each with its
+  reasoning. With no owned player picked it lists the best buys overall.
+- **Player explorer** — search by player/team, position buttons, sort
+  (buy score, value, form, xGI/90, price, ownership…), max-price slider,
+  max-ownership cap, available-only and watchlist-only toggles, reset, and a
+  live result count.
+- **Watchlist** — star any player; the list persists in `localStorage`,
+  shows each watched player's current top alert, and can be cleared.
+
+**UX/accessibility:** sticky section navigation with a skip link, semantic
+headings/landmarks, labelled controls, `aria-pressed` toggles, `aria-live`
+result/alert regions, visible focus rings, empty states with recovery hints
+for every panel, a loading placeholder and an error banner if embedded data
+is missing, horizontally scrolling tables on small screens, responsive
+grids, and `prefers-reduced-motion` support. Player names/news are escaped
+before rendering.
 
 ```mermaid
 flowchart LR
@@ -120,11 +148,20 @@ flowchart LR
 ```bash
 python3 fpl_player_value_analysis.py            # refresh everything from the live API
 python3 fpl_player_value_analysis.py --outdir . # or choose an output folder
-python3 -m pytest tests -q                     # logic + committed-output tests (pip install pytest)
+python3 -m pytest tests -q                     # 29 tests (pip install pytest)
 ```
 
 No installs needed — Python 3.9+ standard library only. Then open
-`dashboard.html` in any browser.
+`dashboard.html` in any browser: check **Alerts** first, use the
+**Transfer planner** for a player you own, and star players in the
+**Explorer** to build a watchlist. The insights logic is also importable:
+
+```python
+import insights
+insights.alerts_engine(players)                       # ranked alert feed
+insights.transfer_suggestions(players, owned_ids=[411], bank_m=1.5)
+insights.filter_players(players, query="arsenal", max_price_m=6.0)
+```
 
 ## Limitations (honest ones)
 
@@ -133,9 +170,11 @@ No installs needed — Python 3.9+ standard library only. Then open
 - **Team defence is a proxy.** The bootstrap endpoint has no team-level
   xGA table, so xGC/90 is estimated from regular defenders' on-pitch xGC.
   Summed squad xG similarly approximates team xG.
-- **Snapshot, not a forecast.** No fixture-difficulty, injury-return or
-  rotation modelling yet — a player's next five fixtures matter as much as
-  his last five. Status/news fields are in the CSV for manual checks.
+- **Snapshot, not a forecast.** Injury/status alerts use the API's
+  status/news fields, and fixture alerts activate only if fixture-difficulty
+  data is added to the player records — the bootstrap endpoint alone has
+  none, so there is no fixture, injury-return or rotation modelling yet.
+  Alerts and buy scores are transparent rules, not predictions.
 - **Rate stats near the 450-minute floor are noisy** (see finding 3).
 - FPL points reward fantasy-specific actions (bonus, clean sheets), so
   "value" here is FPL value — a related but distinct question from real-world
@@ -143,8 +182,9 @@ No installs needed — Python 3.9+ standard library only. Then open
 
 ## Next steps for this project
 
-1. Add fixture difficulty (next-5 FDR) from the fixtures endpoint and a
-   combined "buy score": value + xGI/90 + fixtures.
+1. Feed next-5 fixture difficulty (FDR) from the fixtures endpoint into the
+   player records so the already-built fixture alerts and buy-score fixture
+   bonus activate on live data.
 2. Track snapshots weekly to measure price/ownership movement vs underlying
    numbers (are differentials being bought before they haul?).
 3. Extend to a Power BI version of the dashboard for BI-tool portfolio proof.

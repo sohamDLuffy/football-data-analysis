@@ -100,21 +100,34 @@ src/
   model.py      Transparent xPts model (formula below) -> per-player
                 xPts for each GW of the horizon; eligible-pool filter.
   optimiser.py  ILP (PuLP/CBC), greedy baseline, constraint validator.
-  dashboard.py  Renders dashboard.html (standalone: inline CSS/SVG, no JS
-                libraries) — pitch view, bench order, squad table,
-                ILP-vs-greedy table, scenario bar chart.
+                Supports lock/ban players, a forced captain and a forced
+                formation in both the ILP and the greedy baseline.
+  planner.py    Pure planning logic: captain ranking with reasoning,
+                chip advice (wildcard / free hit / bench boost / triple
+                captain), hand-picked-squad validation, scenario deltas.
+  dashboard.py  Renders dashboard.html (standalone: inline CSS/JS/SVG, no
+                libraries) — pitch view, bench order, interactive planner
+                (lock/ban/captain/formation/budget with live validation and
+                a generated re-solve command), chip planner, captain
+                ranking, scenario comparison, ILP-vs-greedy table.
   main.py       End-to-end run: fetch -> score -> solve -> scenarios ->
                 optimal_squad.csv, players_scored.csv, metrics.json,
                 dashboard.html.
 tests/
   test_constraints.py  Validates committed CSV/metrics legality and
                 agreement, plus synthetic ILP/greedy/validator tests.
+  test_edge_cases.py   xPts model blanks/doubles, availability, NaN safety.
+  test_planner.py      Lock/ban/captain/formation, chip thresholds, captain
+                ranking, user-squad validation, scenario comparison,
+                dashboard feature checks. (32 tests total.)
 ```
 
 Outputs: `optimal_squad.csv` (the 15, with role/bench order/captaincy),
 `players_scored.csv` (all 583 players with model inputs and xPts — audit
 the model yourself), `metrics.json` (meta, optimal vs greedy, scenarios,
-constraint-validation results), `dashboard.html` (open in any browser).
+constraint-validation results, and a `planner` block: constraints used,
+captain ranking, chip advice, scenario comparison), `dashboard.html`
+(open in any browser).
 
 ## Methodology
 
@@ -176,7 +189,33 @@ text. Typography is the native system stack (`-apple-system, "Segoe UI",
 Roboto`) for instant offline rendering. The layout leads with the decision —
 formation, captain, budget — then the evidence: ILP-versus-greedy comparison,
 sensitivity scenarios and constraint validation, in one file with inline
-CSS/SVG and no server.
+CSS/JS/SVG and no server.
+
+**Interactive planner** (static page, solver stays in Python):
+
+- **Lock / ban / captain / formation / budget** — toggle 🔒/🚫 on any squad
+  or top-80 pool player (searchable), force a captain or formation, change
+  the budget. Validation mirrors `src/planner.py` live (position quotas,
+  ≤3 per club, locked cost vs budget, banned-captain and formation checks)
+  with named violations, and the panel generates the exact
+  `python -m src.main --lock … --ban … --captain …` command to copy and
+  re-solve to proven optimality.
+- **Chip planner** — set free transfers, bank and which chips remain;
+  wildcard / free-hit / bench-boost / triple-captain verdicts (play /
+  consider / hold / unavailable, scored 0–100) update with their reasons:
+  unavailable/blanking XI players vs free transfers, bench xPts next GW
+  (≥16 play, ≥12 consider), captain ceiling (≥8 play, ≥6.5 consider).
+- **Captain ranking** — XI ranked by next-GW xPts discounted by
+  availability, with reasoning; #1 captain, #2 vice-captain.
+- **Scenario comparison** — pick any two scenarios for objective/cost
+  deltas and xPts per extra £m, alongside the bar chart and table.
+
+**UX/accessibility:** sticky section nav with skip link, semantic
+headings/landmarks, labelled controls, `aria-pressed` lock/ban toggles,
+`aria-live` validation/advice regions, visible focus rings, empty states,
+loading placeholders, an error banner if embedded data is missing,
+scrolling tables on small screens, responsive pitch/cards and
+`prefers-reduced-motion` support. All player names are escaped.
 
 ```mermaid
 flowchart LR
@@ -196,7 +235,9 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt      # pulp==2.9.0 (bundles CBC solver)
 python -m src.main                   # live fetch + solve + all outputs
 python -m src.main --budget 95 --horizon 6
-python -m unittest discover -s tests -v
+python -m src.main --lock Haaland --ban "B.Fernandes" --captain Haaland \
+    --formation 3-5-2 --free-transfers 2 --bank 1.5   # planner constraints
+python -m unittest discover -s tests -v   # 32 tests
 open dashboard.html
 ```
 
@@ -213,11 +254,14 @@ is Python standard library.
   and set-piece roles are not modelled explicitly.
 - **Captain held across the horizon.** The objective credits the same
   captain's double points in all 4 GWs; in reality you'd re-captain weekly,
-  which slightly understates squads with two elite captaincy options.
-- **No transfers, chips, price changes or team value.** This is a
-  one-shot wildcard-style pick at today's prices, not a transfer planner.
-  It ignores selling prices, free transfers, hits, and ownership/differential
-  strategy.
+  which slightly understates squads with two elite captaincy options. (The
+  planner's captain ranking is next-GW based, for the weekly decision.)
+- **Chips are advised, transfers are not planned.** The chip planner and
+  captain ranking reason from the solved squad, but this remains a one-shot
+  wildcard-style pick at today's prices: no selling prices, hits, price
+  changes, team value or multi-week transfer sequencing, and no
+  ownership/differential strategy. Chip thresholds are stated rules of
+  thumb, not simulation.
 - **Availability is coarse.** `chance_of_playing` is a single percentage;
   doubtful players are discounted, not scenario-modelled, and late team
   news after the run is not reflected. Re-run close to the deadline.

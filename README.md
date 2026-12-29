@@ -6,7 +6,7 @@
 
 ### Turning a love of football and FPL into reproducible data projects
 
-![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-0B1220?style=flat-square&logo=scikitlearn&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![Power BI](https://img.shields.io/badge/Power%20BI-0B1220?style=flat-square&logo=powerbi&logoColor=white) ![tests: 122](https://img.shields.io/badge/tests-122-0E9F6E?style=flat-square&labelColor=1E293B)
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-0B1220?style=flat-square&logo=scikitlearn&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![Power BI](https://img.shields.io/badge/Power%20BI-0B1220?style=flat-square&logo=powerbi&logoColor=white) ![tests: 209](https://img.shields.io/badge/tests-209-0E9F6E?style=flat-square&labelColor=1E293B)
 
 Thane, India · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b) · [GitHub profile](https://github.com/sohamDLuffy) · [Software Engineering Portfolio](https://github.com/sohamDLuffy/software-engineering-portfolio)
 
@@ -132,7 +132,7 @@ Dashboards: [xG shot map](projects/xg-shot-quality-model/dashboard.html) ·
 
 ## Testing
 
-**122 tests** across the five projects cover the logic that must not silently
+**209 tests** across the five projects cover the logic that must not silently
 break: shot geometry and leakage guards, percentile and similarity maths,
 squad-constraint validation, and committed-output consistency. Run them per
 project with `pytest tests/ -q` (see each project README).
@@ -155,3 +155,8 @@ Soham Dhuri — B.Tech Computer Engineering (2025), Thane, Maharashtra. Software
 Part of the **Soham Dhuri** portfolio · [Software Engineering Portfolio](https://github.com/sohamDLuffy/software-engineering-portfolio) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
 
 </div>
+
+
+## Proactive features (Dec 2026)
+
+Alerts & transfer planner (FPL value), lock/ban/captain/chip planner (optimiser), what-if explainability (predictor), shot explorer + finishing overperformance (xG), scout shortlist export (similarity), lead scoring/forecast (CRM), learning analytics (E-Training). Modernised accessible UI: sticky nav, empty/error/loading states, keyboard focus, responsive layouts.
